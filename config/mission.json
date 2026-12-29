@@ -1,0 +1,33 @@
+{
+  "mission_name": "Mother Rocket Opposed-Motor VTOL (M1315W-PS + J275W)",
+  "earth_environment": {
+    "description": "World physics ONLY — strictly hidden from the onboard flight controller!",
+    "wind_surface_x_ms": 2.2,
+    "wind_surface_y_ms": -1.4,
+    "wind_aloft_x_ms": 5.5,
+    "wind_aloft_y_ms": -2.8,
+    "gust_amp_ms": 1.2,
+    "pad_tilt_x_deg": 1.2,
+    "pad_tilt_y_deg": -0.8
+  },
+  "rocket_inputs": {
+    "dry_mass_kg": 9.80,
+    "fairing_mass_kg": 1.20,
+    "diameter_m": 0.190,
+    "length_m": 2.85,
+    "cd_ascent_base": 0.42,
+    "cd_descent_blunt": 1.25,
+    "descent_drag_cda_m2": 0.095,
+    "launch_motor_id": "AEROTECH_M1315W",
+    "landing_motor_id": "AEROTECH_J275W"
+  },
+  "protocol_and_maneuvers": {
+    "target_x_m": 0.0,
+    "target_y_m": 0.0,
+    "hoverslam_nominal_throttle": 0.918,
+    "micro_hover_target_cm": 3.5,
+    "micro_hover_duration_s": 0.25,
+    "paddle_pwm_freq_hz": 10.0,
+    "paddle_clamp_shut_deg": 72.0
+  }
+}
