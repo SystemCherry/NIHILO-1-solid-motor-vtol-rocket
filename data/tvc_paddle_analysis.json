@@ -1,0 +1,194 @@
+{
+  "nozzle": {
+    "mach_exit": 3.1,
+    "temp_exit_k": 1205.2,
+    "vel_exit_ms": 2094.7,
+    "cf_peak": 1.511,
+    "throat_d_mm": 7.0,
+    "exit_d_mm": 19.5,
+    "throat_area_mm2": 38.48,
+    "exit_area_mm2": 298.65,
+    "expansion_ratio": 7.76,
+    "expansion_ratio_ideal": 7.79,
+    "diverging_length_mm": 23.33,
+    "curtain_escape_area_mm2": 577.7,
+    "curtain_to_throat_ratio": 15.01,
+    "curtain_to_exit_ratio": 1.93
+  },
+  "flat_cone_axial_remaining": {
+    "45": 0.707,
+    "65": 0.423,
+    "80": 0.174,
+    "90": 0.0,
+    "92": -0.035,
+    "98": -0.139
+  },
+  "tvc_sweep_peak_336N": [
+    {
+      "paddle_deg": 0,
+      "jet_intercepted_pct": 0.0,
+      "flow_turn_deg": 22.0,
+      "f_side_n": 0.0,
+      "f_axial_n": 336.4,
+      "axial_pct": 100.0,
+      "eff_gimbal_deg": 0.0
+    },
+    {
+      "paddle_deg": 10,
+      "jet_intercepted_pct": 11.2,
+      "flow_turn_deg": 29.9,
+      "f_side_n": 16.9,
+      "f_axial_n": 331.4,
+      "axial_pct": 98.5,
+      "eff_gimbal_deg": 2.9
+    },
+    {
+      "paddle_deg": 20,
+      "jet_intercepted_pct": 24.9,
+      "flow_turn_deg": 37.8,
+      "f_side_n": 46.1,
+      "f_axial_n": 318.9,
+      "axial_pct": 94.8,
+      "eff_gimbal_deg": 8.2
+    },
+    {
+      "paddle_deg": 30,
+      "jet_intercepted_pct": 39.6,
+      "flow_turn_deg": 45.7,
+      "f_side_n": 85.8,
+      "f_axial_n": 296.2,
+      "axial_pct": 88.1,
+      "eff_gimbal_deg": 16.2
+    },
+    {
+      "paddle_deg": 38,
+      "jet_intercepted_pct": 52.0,
+      "flow_turn_deg": 52.0,
+      "f_side_n": 124.1,
+      "f_axial_n": 269.2,
+      "axial_pct": 80.0,
+      "eff_gimbal_deg": 24.7
+    },
+    {
+      "paddle_deg": 48,
+      "jet_intercepted_pct": 76.0,
+      "flow_turn_deg": 72.0,
+      "f_side_n": 62.0,
+      "f_axial_n": 159.7,
+      "axial_pct": 47.5,
+      "eff_gimbal_deg": 21.2
+    },
+    {
+      "paddle_deg": 58,
+      "jet_intercepted_pct": 100.0,
+      "flow_turn_deg": 92.0,
+      "f_side_n": 0.0,
+      "f_axial_n": 0.0,
+      "axial_pct": 0.0,
+      "eff_gimbal_deg": 0.0
+    }
+  ],
+  "tvc_sweep_avg_275N": [
+    {
+      "paddle_deg": 0,
+      "jet_intercepted_pct": 0.0,
+      "flow_turn_deg": 22.0,
+      "f_side_n": 0.0,
+      "f_axial_n": 275.0,
+      "axial_pct": 100.0,
+      "eff_gimbal_deg": 0.0
+    },
+    {
+      "paddle_deg": 10,
+      "jet_intercepted_pct": 11.2,
+      "flow_turn_deg": 29.9,
+      "f_side_n": 13.8,
+      "f_axial_n": 270.9,
+      "axial_pct": 98.5,
+      "eff_gimbal_deg": 2.9
+    },
+    {
+      "paddle_deg": 20,
+      "jet_intercepted_pct": 24.9,
+      "flow_turn_deg": 37.8,
+      "f_side_n": 37.7,
+      "f_axial_n": 260.7,
+      "axial_pct": 94.8,
+      "eff_gimbal_deg": 8.2
+    },
+    {
+      "paddle_deg": 30,
+      "jet_intercepted_pct": 39.6,
+      "flow_turn_deg": 45.7,
+      "f_side_n": 70.2,
+      "f_axial_n": 242.2,
+      "axial_pct": 88.1,
+      "eff_gimbal_deg": 16.2
+    },
+    {
+      "paddle_deg": 38,
+      "jet_intercepted_pct": 52.0,
+      "flow_turn_deg": 52.0,
+      "f_side_n": 101.4,
+      "f_axial_n": 220.0,
+      "axial_pct": 80.0,
+      "eff_gimbal_deg": 24.7
+    },
+    {
+      "paddle_deg": 48,
+      "jet_intercepted_pct": 76.0,
+      "flow_turn_deg": 72.0,
+      "f_side_n": 50.7,
+      "f_axial_n": 130.6,
+      "axial_pct": 47.5,
+      "eff_gimbal_deg": 21.2
+    },
+    {
+      "paddle_deg": 58,
+      "jet_intercepted_pct": 100.0,
+      "flow_turn_deg": 92.0,
+      "f_side_n": 0.0,
+      "f_axial_n": 0.0,
+      "axial_pct": 0.0,
+      "eff_gimbal_deg": 0.0
+    }
+  ],
+  "checks": {
+    "recovery_from_95deg": {
+      "55N": {
+        "alpha_deg_s2": 599.5,
+        "time_95deg_s": 0.8
+      },
+      "85N": {
+        "alpha_deg_s2": 926.5,
+        "time_95deg_s": 0.64
+      },
+      "105N": {
+        "alpha_deg_s2": 1144.5,
+        "time_95deg_s": 0.58
+      },
+      "120N": {
+        "alpha_deg_s2": 1308.0,
+        "time_95deg_s": 0.54
+      }
+    },
+    "fz_per_paddle_peak_n": 87.0,
+    "m_hinge_peak_nm": 1.222,
+    "m_hinge_hover_nm": 0.384,
+    "mechanical_advantage": 1.714,
+    "servo_stroke_deg": 99.4,
+    "full_close_time_s": 0.157,
+    "tau_servo_peak_nm": 0.713,
+    "tau_servo_hover_nm": 0.224,
+    "servo_fos_peak_74v": 5.64,
+    "servo_fos_peak_84v": 6.19,
+    "servo_fos_hover_74v": 18.0,
+    "pushrod_force_peak_n": 50.9,
+    "pushrod_euler_crit_n": 1086.0,
+    "pushrod_buckling_fos": 21.3,
+    "hinge_pin_shear_mpa": 5.6,
+    "hinge_pin_fos": 30.4,
+    "servo_outer_radius_mm": 69.5,
+    "hull_radial_clearance_mm": 23.5
+  }
+}

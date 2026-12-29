@@ -1,0 +1,47 @@
+{
+  "rod_len_mm": 62.1,
+  "poses": [
+    {
+      "theta_deg": 0.0,
+      "horn_angle_deg": -30.17,
+      "horn_tip_xz": [
+        50.37,
+        -60.03
+      ],
+      "paddle_pin_xz": [
+        36.5,
+        0.5
+      ],
+      "rod_len_mm": 62.1,
+      "servo_to_pin_dist_mm": 54.61
+    },
+    {
+      "theta_deg": 38.0,
+      "horn_angle_deg": 32.74,
+      "horn_tip_xz": [
+        50.09,
+        -47.51
+      ],
+      "paddle_pin_xz": [
+        35.04,
+        12.74
+      ],
+      "rod_len_mm": 62.1,
+      "servo_to_pin_dist_mm": 66.92
+    },
+    {
+      "theta_deg": 58.0,
+      "horn_angle_deg": 70.44,
+      "horn_tip_xz": [
+        44.02,
+        -42.69
+      ],
+      "paddle_pin_xz": [
+        31.2,
+        18.07
+      ],
+      "rod_len_mm": 62.1,
+      "servo_to_pin_dist_mm": 72.61
+    }
+  ]
+}
