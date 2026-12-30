@@ -2,9 +2,9 @@
 
 Solid-propellant vertical takeoff, vertical landing (VTVL) rocket project. The current thrust vector control hardware is **VESPER TVC v6.2**, integrated into the **NIHILO-1** airframe (`190 mm` OD, `2.85 m` launch stack).
 
-| VESPER TVC v6.2 — 8° Diagonal + Shutoff | VESPER TVC v6.2 — +8° Pitch Open |
-| :---: | :---: |
-| ![VESPER TVC v6.2 diagonal tilt and shutoff](media/vesper_tvc_v6_2_diag8_shutoff_render.png) | ![VESPER TVC v6.2 pitch 8 deg open](media/vesper_tvc_v6_2_pitch8_render.png) |
+| VESPER TVC v6.2 — 8° Diagonal + Shutoff | VESPER TVC v6.2 — +8° Pitch Open | VESPER TVC v6.2 — XZ Cutaway |
+| :---: | :---: | :---: |
+| ![VESPER TVC v6.2 diagonal tilt and shutoff](media/vesper_tvc_v6_2_diag8_shutoff_render.png) | ![VESPER TVC v6.2 pitch 8 deg open](media/vesper_tvc_v6_2_pitch8_render.png) | ![VESPER TVC v6.2 XZ cutaway](media/vesper_tvc_v6_2_section_render.png) |
 
 ## What VESPER TVC v6.2 Is
 
