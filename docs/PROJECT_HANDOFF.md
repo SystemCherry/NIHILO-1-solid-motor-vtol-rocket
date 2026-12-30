@@ -1,10 +1,11 @@
 # Project Handoff Notes
 
-**Last updated:** 2026-12-30 19:00 IST  
+**Last updated:** 2026-12-31 02:05 IST  
 **Repo:** `https://github.com/SystemCherry/solid-motor-vtol-rocket` (`main`)  
-**Current latest hardware CAD:** `v4.2` (`cad/tvc_v4_2/`, `media/tvc_v4_2_joystick_sim.html`) — verified zero solid interference across all 1,830 pairs in both the diagonal TVC and shutoff poses.
+**Current latest full vehicle & simulation:** **`NIHILO-1`** (`cad/nihilo_1/`, `sim/nihilo_1_sim.py`, `media/nihilo_1_flight_viewer_3d.html`, `media/nihilo_1_telemetry.png`, `media/nihilo_1_simunimation_3rd_person.mp4`, `media/nihilo_1_simunimation_tvc_bay.mp4`, `firmware/nihilo_1_flight_computer.ino`) — full `Ø190 mm × 2,850 mm` mother rocket integrating **`VESPER TVC v6.2`** (`cad/vesper_tvc_v6_2/`, rigidly bolted fixed HV servos + `M5` high-misalignment steel rod-end Heim-joint turnbuckle pushrods + lowered `Z = -162 mm` double-shear gimbal collar + simultaneous 2-jaw blunt ceramic throttle), upsized **`AeroTech N2000W`** supersonic launch booster (`13,263 N·s`, `3,618 m` AGL, `878 m` downrange apogee, `Mach 1.05`), 4 articulated glide wings + flaps (`±35°`), certified **`AeroTech K185W`** (`Ø54 × 437 mm`, `1,358 N·s`, `7.71 s`) landing motor, and `58°` deployed carbon legs. Verified **0 colliding pairs (`0.00 mm³`)** on `vesper_tvc_v6_2_{neutral,pitch8_open,diag8_shutoff}.step` (`44/44` solids) and `nihilo_1_landing_config.step` (`61/61` solids). Upgraded 6-DOF physics with realistic **2nd-order loaded servo actuators** (`110°/s` gimbal, `2,200°/s²` accel, `8 ms` PWM delay, `420°/s` throttle jaw, onboard IMU LPF — cutting servo reversals from `38 → 17`), achieving **Baseline PASS (`3.76 m` pad error, `0.00°` tilt, `-1.14 m/s`, `19.39%` bleed)** and **9/10 upright (`7/10` inside `≤ 4.0 m` bullseye)** across 10 isolated Monte Carlo seeds. Firmware upgraded with exact closed-form `VESPER TVC v6.2` fixed-servo Heim IK, 100 Hz ENU Navigation Suite, 10-mode phase FSM, and 50 Hz dual-media (SD + LittleFS) black-box flight logger.  
+**Current latest TVC sub-assembly CAD:** **`VESPER TVC v6.2`** (`cad/vesper_tvc_v6_2/`, replacing `vesper_tvc_v6_0` & `vesper_tvc_v6_1`).
 
-If you are picking this project up in a fresh chat or compact session, read this file first, then open `cad/tvc_v4_2/m2_tvc_v4_2_diag_tvc.step` or `sim/build_tvc_v4_2_cad.py`. Everything older is kept in separate versioned folders on purpose so we can compare or roll back.
+If you are picking this project up in a fresh chat or compact session, read this file first, then open `cad/nihilo_1/nihilo_1_landing_config.step`, `sim/nihilo_1_sim.py`, or `media/nihilo_1_flight_viewer_3d.html`. Everything older is kept in separate versioned folders on purpose so we can compare or roll back.
 
 ---
 
@@ -91,7 +92,7 @@ From *Biberstein, Tal & Karaman (MIT)* (jet-vane solid rocket TVC) and BPS.space
 - Piggybacked **4 outer low-profile HV servos** (`40 × 20 × 26.5 mm`, `AGFRC B44BLS` / `Savöx SC-1251MG` class) on radial gusset bridges passing underneath the inner servos (`Z = -92.0..-85.5 mm`). Max outer radius stays inside the `93.0 mm` hull ID.
 - Fixed a tiny `19.7 mm³` → `5.1 mm³` → **`0.00 mm³`** pushrod-vs-hub overlap in the corner slot at `+38°` by adding a lower central clearance cut (`Z = -5.0..+5.4`, leaving twin outer cheeks solid). Verified `0` colliding pairs across all `1,830` pairs in both `diag_tvc` and `shutoff_sunflower`.
 
-### `2026-12-30 07:33 – 07:38` — TVC `v4.2` (LATEST — Shielded 1-post cardinal anchors + lowered diagonal forks)
+### `2026-12-30 07:33 – 07:38` — TVC `v4.2` (Shielded 1-post cardinal anchors + lowered diagonal forks)
 - **What we spotted in the `v4` sim screenshot:** At `0%` throttle, the twin anchor posts for both cardinal and diagonal paddles sat right in front of the exhaust stream.
 - **Cardinal fix (`0°, 90°, 180°, 270°`):** Inverted the anchor to a **single `5.4 mm` central post** (`r = 3.8 mm` pivot head at `25.5, +3.5 mm`) hidden inside a blind central pocket in the paddle (`6.4 mm` wide, solid `4.4 mm` side cheeks, unslotted solid front/top ceramic wall). Flush hinge pin shortened from `27.0 mm` → **`16.4 mm`**.
 - **Diagonal fix (`45°, 135°, 225°, 315°`):** Thin corner paddles cannot fit a 1-post pocket, so we kept the 2-post clevis forks and **lowered the pivot from `(31.0, +3.5 mm)` → `(34.5, -4.5 mm)`**. The tops of all diagonal fork ears now end at **`Z = -0.5 mm`** — strictly below the `Z = 0.0` nozzle exit plane.
@@ -104,6 +105,61 @@ From *Biberstein, Tal & Karaman (MIT)* (jet-vane solid rocket TVC) and BPS.space
   - `corner_pinched_paddle_v4_2.step`: passed (`1,848.49 mm³`, `0` findings).
   - `media/tvc_v4_2_joystick_sim.html`: `2,002.5 KB`, offline (`external_urls: false`), `node --check`: `JS_SYNTAX_OK`.
   - Visual XZ cross-section check confirmed solid ceramic walls shielding the cardinal 1-post anchors and lowered diagonal fork ears below `Z = 0.0`.
+
+### `2026-12-30 21:11 – 21:25` — TVC `v5` Beta (6-Paddle Prototyping Architecture, Option B Interlock)
+- **Prototyping simplification (8 servos → 6 servos, 61 solids → 49 solids):** Removed the `90°` and `270°` cardinal paddles, servos, rods, and anchor posts to cut dead weight/clutter and open up massive `±Y` exhaust spill and assembly bays.
+- **2× Opposed Blunt Throttle-Only Clamshell Jaws (`0°, 180°`):** Replaced the pointy 45° miter tip with a **thick blunt flat butt-joint nose** (`X = ±0.25 mm`, `0.5 mm` thermal expansion gap, `4.6 mm` stagnation wall to resist Al₂O₃ particle erosion), **`24.8 mm` wide** (`+27%` wider than `Ø19.5 mm` nozzle exit) with an internal concave radial turning bucket (`Z_ceiling = +18.2 mm`, `94°` discharge lip) venting freely out the open `±Y` bays (`A_spill > 18× A_t` → zero backpressure choking / Krushnic instability). Keeps the `v4.2` shielded 1-post pocket (`ROD_T_LEN = 53.9 mm`, `-20°` wide-open TVC park → `+58°` shutoff).
+- **4× Wider Supersonic TVC-Only Diagonal Paddles (`45°, 135°, 225°, 315°`):** Lofted 4-arc analytic cambered-scoop cross-sections (concave plume-facing scoop to suppress 3D tip loss, blunted anti-erosion side edges, thickened rear spine in thermal shadow) flared to **`22.5 mm` peak width** (`+41%` wider than `v4.2`, wider than the `Ø19.5 mm` nozzle exit!). Strictly stays inside each 90° quadrant so **two adjacent diagonal paddles can both deploy to `+38°` simultaneously** (paired V-scoop for cardinal `±X/±Y` steering) with zero interference. Option B throttle interlock folds all 4 flat to `-90°` below `Z = 0` before the blunt jaws close.
+- **Prototyping-ready 2-piece bolted split clamps:** Both `hinge_crown_half_v5` and `servo_saddle_half_v5` split cleanly along `X = 0` (`0.5 mm` clamping kerf) with identical left/right halves and `Ø3.4 mm` M3 clamping bolt ears in the empty `90° / 270°` bays.
+- **Verification (`gemcad_check_step` + Blender Cycles renders):**
+  - `m2_tvc_v5_shutoff.step`: `49/49` valid watertight solids, `0` colliding pairs (`0.00 mm³`) across all `1,176` pairs.
+  - `m2_tvc_v5_diag_tvc.step`: `49/49` valid watertight solids, `0` colliding pairs (`0.00 mm³`) across all `1,176` pairs.
+  - `m2_tvc_v5_cardinal_tvc.step` (dual-adjacent `+38°`): `49/49` valid watertight solids, `0` colliding pairs (`0.00 mm³`) across all `1,176` pairs.
+  - Standalone prototyping parts passed (`0` findings): `paddle_throttle_blunt_v5.step` (`6,066.22 mm³`), `paddle_tvc_wide_v5.step` (`1,873.41 mm³`), `hinge_crown_half_v5.step` (`6,662.71 mm³`), `servo_saddle_half_v5.step` (`62,044.66 mm³`).
+  - `media/tvc_v5_joystick_sim.html`: `2,819.2 KB`, 100% offline (`external_urls: false`), `node --check`: `JS_SYNTAX_OK`.
+
+### `2026-12-30 23:00 – 23:55` — **`NIHILO-1`** (Full Mother Rocket Integration + Isolated 6-DOF Bleed-Aware PID/LQR Simulation)
+- **Mother Rocket CAD Integration (`sim/build_nihilo_1_cad.py` → `cad/nihilo_1/`):**
+  - Mounted the exact 47-part `v6.1` 800 N swivel-turret Cardan gimbal bay inside the `Ø190 mm × 2,050 mm` aluminum core hull (flipped `+Z` upward, Cardan pivot `Z = 1,787.0 mm`, nozzle exit dead flush at `Z = 2,050.0 mm`, cutaway viewing window `-18°..+118°` exposing the full TVC bay).
+  - Upsized the aft launch booster to **`AeroTech N2000W`** (`Ø98 × 1,046 mm`, `13,263 N·s`, `7.68 s`, `2,834 N` peak, `12.283 kg` loaded) with 4 composite glide wings (`S_pair = 0.115 m²`) + full-span articulated trailing-edge aero flaps (`±35°`, `S_flap_pair = 0.022 m²`), 4 carbon bulkhead rings, mid avionics core, 4 hinged carbon landing legs (`LEG_Z_HINGE = 2,060 mm`, `LEG_R_HINGE = 80 mm`, `L = 480 mm`, `-5.5°` stowed / `58.0°` deployed), and an `800 mm` cutaway tangent-ogive nose fairing (`2,850 mm` launch stack).
+  - **Zero collisions verified (`gemcad_check_step`, full non-partial OpenCASCADE audit):**
+    - `cad/nihilo_1/nihilo_1_launch_stack.step`: `68/68` valid watertight solids, **`0 / 2,278` colliding pairs (`0.00 mm³`)**.
+    - `cad/nihilo_1/nihilo_1_landing_config.step` (`58°` leg stance, `8°` diag gimbal + shutoff, deflected flaps): `65/65` valid watertight solids, **`0 / 2,080` colliding pairs (`0.00 mm³`)**.
+  - Cycles studio renders: `media/nihilo_1_launch_render.png`, `media/nihilo_1_landing_render.png`.
+- **Landing Motor Sizing Upgrade (`J275W` → certified `AeroTech K185W`):**
+  - Impulse-budget testing on the `11.2 kg` `NIHILO-1` landing mass revealed `J275W` (`843 N·s`) only had `~0.14 s` of hover margin above `1 g` after braking from `-38 m/s`. Upgrading `M2` to the certified ThrustCurve.org **`AeroTech K185W`** (`Ø54 × 437 mm` — identical `54 mm` diameter fitting directly in the `v6.1` gimbal bay, `1,358 N·s`, `7.71 s` burn, `339.7 N` peak) provides `~2.0 s` of active hover/pad-centering margin while keeping worst-case `20%` closed-paddle supersonic bleed (`20–68 N`) strictly below the `~110 N` landing weight.
+- **Strictly Isolated 6-DOF Physics + Bleed-Aware PID/LQR Protocol (`sim/nihilo_1_sim.py`, `config/nihilo_1_mission.json`):**
+  - **Atmosphere & Hidden World:** RocketPy USSA76 standard atmosphere + altitude-sheared consistent wind (`4.2/-2.6 m/s` surface → `10.5/-5.8 m/s` aloft) + meteorological surface boundary layer (`z < 15 m`) + continuous Ornstein-Uhlenbeck gusts (`16.4–21.8 m/s` peak) + **randomized `18%–20%` supersonic closed-paddle bleed thrust** (drawn uniformly per flight with continuous `±0.8%` jitter even at `0%` throttle).
+  - **Zero Leakage:** `NihiloFlightComputer` (`100 Hz`) observes ONLY noisy `OnboardSensorsPacket` (IMU, RTK-GPS, Baro, `45 m` LiDAR, leg touch switches).
+  - **Aero Glide & RHP-Zero-Safe LQR Landing:** Full `±35°` wing-flap glide recovers `~700–1,160 m` horizontally back to `(0, 0)`. Powered hoverslam pairs cooperative minimum-phase wing flaps (`h > 1.5 m`) with analytical continuous-time LQR gains (`K_v/K_θ = 0.135 rad/(m/s)`, overdamped inner loop `K_p = 240, K_d = 86`, `ζ = 1.28`) respecting the bottom-gimbaled rocket's `+3.6 rad/s` right-half-plane zero, plus a `0.80 g` in-flight TVC authority floor, smooth `t = 2.45 → 3.20 s` position taper, and `BLEED_SHUTOFF_SETTLE` (clamps blunt jaws shut at `h = 0.12 m` and rides the `~20 N` randomized bleed onto all 4 legs).
+  - **Verified Results (`data/nihilo_1_flight.json`, `data/nihilo_1_monte_carlo.json`):**
+    - **Baseline (Seed 42):** `3,611.7 m` AGL apogee (`898.1 m` downrange, `Mach 1.05`), **`2.20 m`** pad error, **`-1.249 m/s`** vertical, **`0.34 m/s`** horizontal, **`0.00°`** tilt, **`19.22%` (`20.5 N`)** shutoff bleed, `20.5 m/s` peak wind, `-0.0145 m` leg compression (`PASS`).
+    - **10-Seed Monte Carlo (`seeds 42..51`):** **`10/10` (`100%`) safe upright landings (`0.00°–0.01°` tilt, `-1.25 to -1.70 m/s` vertical, `0.26–0.84 m/s` horizontal)**; **`8/10` (`80%`) inside `<= 4.0 m` bullseye** (`0.81–3.55 m`, median `1.80 m`), `9/10` inside `5.9 m`, `10/10` inside `12.1 m`.
+- **Deliverables:** `media/nihilo_1_telemetry.png`, offline 3D flight viewer `media/nihilo_1_flight_viewer_3d.html` (`533 KB`, `0` external URLs, `JS_SYNTAX_OK`), and matching ESP32-S3 flight computer firmware `firmware/nihilo_1_flight_computer.ino` (`333 Hz` TVC/throttle PWM).
+
+### `2026-12-30 21:59 – 22:15` — TVC `v6` ("Prodigal Son" — Full-Motor 2-DOF Cardan Gimbal + Simultaneous 2-Jaw Throttle)
+- **Fundamental architecture pivot (6 servos → 4 identical servos, 38 watertight solids, zero TVC exhaust vanes):** Moved TVC completely out of the supersonic plume onto a **low-profile CNC 2-DOF Cardan universal joint** at the top of the full `243 mm` `AeroTech RMS-54/852` (`J275W`) motor, while the **2 blunt clamshell throttle jaws ride directly on the gimballing motor** — enabling **100% simultaneous TVC + Throttle with zero interlock, zero TVC drag loss (`99.0%` axial efficiency at `8°`), and zero TVC vane erosion**.
+- **Low-profile 2-DOF Cardan U-joint (`Z = +14..-16 mm`, pivot at `(0,0,0)`):** 1-piece CNC stainless/Ti spider cross (`14 mm` cube + 4 integral `Ø5 mm` trunnions for `4× MR85ZZ` bearings) between twin bolted yokes — pure 2 DOF (locks roll spin!), `0.004 N·m` rolling friction at `336 N` thrust, `>20×` shear FoS, bolts directly to the `6 mm` thrust bulkhead above and the `RMS-54/852` forward closure (`5/16"-18`) below.
+- **High-speed PWM TVC Actuation (`2× AGFRC A50BHL` low-profile brushless HV servos, `0°` & `90°`):** Mounted on an upper-mid actuator ring (`Z = -74..-81 mm`, `R_shaft = 66 mm, Z_shaft = -114 mm`), driving `24 mm` CNC horns and `39.0 mm` 3D spherical ball-link pushrods to a 2-piece bolted gimbal collar (`Z = -140 mm, R_lug = 34.0 mm`). Delivers a full **`±8.0°` 360° gimbal cone** (`38.3 N` avg / `14.7 N` hover side force, `417°/s²` angular accel) at **`~115–126°/s`** (`0.13 s` lock-to-lock, `333 Hz` digital PWM, `14–16×` torque FoS).
+- **Simultaneous 2-Jaw Blunt Throttle (`2×` identical `AGFRC A50BHL` servos on lower motor casing):** Tucked cleanly within `R ≤ 59 mm` so even at full `8.0°` diagonal gimbal tilt + `100%` shutoff (`+58°`), everything clears the `186 mm` ID viewing-window hull (`Z = +28..-276 mm`).
+- **Verification (`gemcad_check_step` + Blender Cycles renders):**
+  - `m2_tvc_v6_neutral.step`: `38/38` valid watertight solids, `0` colliding pairs (`0.00 mm³`) across all `703` pairs.
+  - `m2_tvc_v6_pitch8_open.step` (`+8.0°` pitch, `-20°` open): `38/38` valid watertight solids, `0` colliding pairs (`0.00 mm³`) across all `703` pairs.
+  - `m2_tvc_v6_diag8_shutoff.step` (`+5.66°, +5.66°` = `8.0°` diagonal + `+58°` full shutoff): `38/38` valid watertight solids, `0` colliding pairs (`0.00 mm³`) across all `703` pairs.
+  - `media/tvc_v6_joystick_sim.html`: `2,144.2 KB`, 100% offline (`external_urls: false`), `node --check`: `JS_SYNTAX_OK`.
+
+### `2026-12-30 22:30 – 22:55` — TVC `v6.1` (LATEST — Free-Bearing Swivel Servo Platforms + Heavy 800 N 1-DOF Linkages + Lowered `-162 mm` Collar)
+- **Zero fragile ball joints (`800 N` peak structural rating across the entire TVC load path):** Replaced the thin `v6` 2-DOF ball-link pushrods with **free-bearing swivel servo turrets** + **beefy 1-DOF flat link bars** + **all-steel double-shear 3-pin collar swivels**:
+  - **Free-Bearing Swivel Servo Platforms:** Each `AGFRC A50BHL` TVC servo is bolted inside a CNC 7075-T6 turret cradle whose integral `Ø9.8 mm` spindle rotates freely inside a **`6000-2RS` (`10×26×8 mm`, `C₀ = 1,960 N`, `2.45×` static FoS @ `800 N`)** ball bearing seated in an `8.0 mm` CNC TVC bearing ring (`Z = -82..-90 mm`, bearing pivots at `(72.0, -12.0)` on `0°` and `90°`). As the motor pitches and yaws, each servo turret swivels freely (`ψ ∈ [-34.0°, +45.4°]`) so its horn and pushrod stay strictly coplanar (`1-DOF`).
+  - **Heavy-Duty 1-DOF `800 N` Flat Link Bar + Double-Shear CNC Horn:** `9.5 × 5.2 mm` 7075-T6 flat bar (`L = 40.0 mm`, `A = 49.4 mm²`, **`31.1×` axial yield FoS**, **`61.5×` Euler buckling FoS** @ `800 N`) pinned in true double shear with **`M4` (`Ø4.0 mm`)** steel shoulder bolts (`5.3×` 316-SS / `18.8×` Grade 12.9 @ `800 N`) inside a CNC 7075-T6 double-shear clevis horn (`R = 20.0 mm`, outward elbow keeping rod angle `30.0°..84.3°` at every pose).
+  - **Exact 3-Pin All-Steel Collar Swivel Joint (Zero Ball Joints, Zero Tilt Binding):** Continuous **`M5` (`Ø5.0 mm`)** vertical double-shear bolt through the collar's twin horizontal tabs (`8.3×` 316-SS / `29.4×` 12.9 @ `800 N`) → vertical-swivel trunnion block (`α`) with integral **`Ø5.8 mm` (`M6`-class)** hardened roll journal (`β ∈ [-8.0°, +8.0°]`, `9.2×` 12.9 @ `800 N`) → monolithic 1-piece CNC 1-DOF double-shear clevis fork (`M4` horizontal pin). Closed-form `Z-X-Y` kinematics aligns every bore to `1e-15` rad across the full `360° × ±8.0°` cone.
+  - **Lowered TVC Gimbal Collar (`Z = -140 → -162 mm`, `+15.7%` lever arm):** Combined with the `20 mm` double-shear horn (`+25%` force), stall gimbal torque rises **`+45%`** over `v6` to **`20.66 N·m`/axis** (`127.5 N` continuous push/pull) while still slewing at **`~105°/s`** (`~76 ms` center-to-full-deflection).
+- **Verification (`gemcad_check_step` + Blender Cycles renders):**
+  - `m2_tvc_v6_1_neutral.step`: `48/48` valid watertight solids, `0` colliding pairs (`0.00 mm³`) across all `1,128` pairs (`partial_audit: false`).
+  - `m2_tvc_v6_1_pitch8_open.step`: `48/48` valid watertight solids, `0` colliding pairs (`0.00 mm³`) across all `1,128` pairs (`partial_audit: false`).
+  - `m2_tvc_v6_1_diag8_shutoff.step`: `48/48` valid watertight solids, `0` colliding pairs (`0.00 mm³`) across all `1,128` pairs (`partial_audit: false`).
+  - Standalone prototyping CAD (`cad/tvc_v6_1/`): `tvc_bearing_ring_v6_1`, `tvc_swivel_turret_v6_1`, `horn_tvc_double_shear_v6_1`, `rod_tvc_800n_1dof_v6_1`, `collar_swivel_block_v6_1`, `collar_clevis_fork_v6_1`, `tvc_gimbal_collar_a_v6_1` (`.step` & `.stl`).
+  - `media/tvc_v6_1_joystick_sim.html`: `2,233.6 KB`, 100% offline (`external_urls: false`), live turret swivel `ψ` + clevis roll `β` HUD & "Swivel Turret Close-Up" camera.
 
 ---
 
@@ -141,7 +197,33 @@ From *Biberstein, Tal & Karaman (MIT)* (jet-vane solid rocket TVC) and BPS.space
 
 ## 5. Complete file index (sorted newest → oldest by worked-on order)
 
-### `v4.2` — Shielded 1-post cardinal + lowered diagonal anchors (`2026-12-30 07:33 – 07:38`, **LATEST**)
+### `v6` ("Prodigal Son") — Full-Motor 2-DOF Cardan Gimbal + Simultaneous 2-Jaw Throttle (`2026-12-30 21:59 – 22:15`, **LATEST**)
+- `media/tvc_v6_joystick_sim.html` (`2,144.2 KB`) — Offline WebGL full-motor 2-axis gimbal + simultaneous blunt throttle sim
+- `sim/build_tvc_v6_joystick_sim.py` — Builds `tvc_v6_joystick_sim.html`
+- `cad/tvc_v6/m2_tvc_v6_diag8_shutoff.step` / `.stl` — Full `8.0°` diagonal TVC + simultaneous `+58°` blunt shutoff (`38` solids, `0` collisions)
+- `cad/tvc_v6/m2_tvc_v6_pitch8_open.step` / `.stl` — Full `+8.0°` pitch TVC + `-20°` open throttle (`38` solids, `0` collisions)
+- `cad/tvc_v6/m2_tvc_v6_neutral.step` / `.stl` — Neutral open pose (`38` solids, `0` collisions)
+- `cad/tvc_v6/m2_tvc_v6_shutoff.step` / `.stl` — Neutral full shutoff pose
+- `cad/tvc_v6/cardan_upper_yoke_v6.step` / `.stl`, `cardan_spider_v6.step` / `.stl`, `cardan_lower_yoke_v6.step` / `.stl` — Low-profile CNC 2-DOF Cardan U-joint parts
+- `cad/tvc_v6/tvc_actuator_ring_v6.step` / `.stl`, `tvc_gimbal_collar_a_v6.step` / `.stl`, `paddle_throttle_blunt_v6.step` / `.stl` — Standalone prototyping parts
+- `sim/build_tvc_v6_cad.py` — Parametric `Build123d` generator for full-length `v6`
+- `media/tvc_v6_pitch8_render.png`, `media/tvc_v6_diag8_shutoff_render.png`, `media/tvc_v6_section_render.png` — Studio hero & full-bay XZ cutaway renders
+
+### `v5` Beta — 6-Paddle Prototyping Architecture (`2026-12-30 21:11 – 21:25`)
+- `media/tvc_v5_joystick_sim.html` (`2026-12-30 21:23`, `2,819.2 KB`) — Offline WebGL 6-paddle Option B joystick sim for `v5`
+- `sim/build_tvc_v5_joystick_sim.py` (`2026-12-30 21:23`) — Builds `tvc_v5_joystick_sim.html`
+- `cad/tvc_v5/paddle_throttle_blunt_v5.step` / `.stl` — Standalone `24.8 mm` wide blunt throttle clamshell jaw
+- `cad/tvc_v5/paddle_tvc_wide_v5.step` / `.stl` — Standalone `22.5 mm` wide concave-scooped supersonic TVC paddle
+- `cad/tvc_v5/hinge_crown_half_v5.step` / `.stl` — 2-piece bolted split-clamp hinge crown half (`2×` identical halves)
+- `cad/tvc_v5/servo_saddle_half_v5.step` / `.stl` — 2-piece bolted split-clamp servo saddle half (`2×` identical halves)
+- `cad/tvc_v5/m2_tvc_v5_shutoff.step` / `.stl` — Full shutoff (`T=+58°`, `C=-90°`)
+- `cad/tvc_v5/m2_tvc_v5_diag_tvc.step` / `.stl` — Diagonal TVC (`T=-20°`, `C3=+38°`)
+- `cad/tvc_v5/m2_tvc_v5_cardinal_tvc.step` / `.stl` — Dual-diagonal cardinal TVC (`T=-20°`, `C2=C3=+38°`)
+- `cad/tvc_v5/m2_tvc_v5_neutral.step` / `.stl` — Neutral parked (`T=-20°`, `C=-90°`)
+- `sim/build_tvc_v5_cad.py` (`2026-12-30 21:20`) — Parametric `Build123d` generator for `v5` Beta
+- `media/tvc_v5_shutoff_render.png`, `media/tvc_v5_diag_tvc_render.png`, `media/tvc_v5_cardinal_tvc_render.png`, `media/tvc_v5_shutoff_section.png` — Studio renders & XZ cutaway
+
+### `v4.2` — Shielded 1-post cardinal + lowered diagonal anchors (`2026-12-30 07:33 – 07:38`)
 - `media/tvc_v4_2_joystick_sim.html` (`2026-12-30 07:38`, `2002.5 KB`) — Offline WebGL 8-paddle joystick sim for `v4.2`
 - `sim/build_tvc_v4_2_joystick_sim.py` (`2026-12-30 07:38`, `30.5 KB`) — Builds `tvc_v4_2_joystick_sim.html`
 - `cad/tvc_v4_2/corner_pinched_paddle_v4_2.step` / `.stl` (`2026-12-30 07:36`) — Standalone tall pinched-cylinder corner paddle

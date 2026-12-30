@@ -1,69 +1,153 @@
-# Solid Motor VTOL Rocket
+# VESPER TVC v6.2 & NIHILO-1
 
-Opposed-motor solid-propellant VTVL rocket simulation, parametric TVC CAD (now at **`v4.2`**, 8-paddle hybrid with shielded anchors), offline interactive WebGL joystick simulators, 1:1 real-time Blender animation, and starter ESP32 flight computer firmware.
+Solid-propellant vertical takeoff, vertical landing (VTVL) rocket project. The current thrust vector control hardware is **VESPER TVC v6.2**, integrated into the **NIHILO-1** airframe (`190 mm` OD, `2.85 m` launch stack).
 
-![Rocket Preview](media/rocket_preview.png)
-
-> **Current status (2026-12-30):** Flight simulation is complete for the baseline `M1315W-PS` + `J275W` mission, and the landing motor TVC mechanism is at **`v4.2`** (`cad/tvc_v4_2/`). Both full-assembly poses (`diag_tvc` and `shutoff_sunflower`) pass OpenCASCADE interference checks with **0 colliding pairs (`0.00 mm³` overlap)** across all 1,830 solid pairs.  
-> For full chronological lab notes, exact constants, and a file list sorted newest-to-oldest, see **[`docs/PROJECT_HANDOFF.md`](docs/PROJECT_HANDOFF.md)**.
-
----
-
-## M2 TVC Hardware Evolution (`v1` → `v4.2`)
-
-Every design change lives in its own folder so we can compare or roll back anytime.
-
-### `v1` (Blender concept) → `v3` (First full Build123d assembly)
-
-| `v1` Open TVC Pose (Blender) | `v1` Closed Diverter Pose (Blender) | `v3` Full 4-Paddle Colored Assembly (Build123d) |
-| :---: | :---: | :---: |
-| ![v1 Open](media/tvc_1_open_tvc_pose.png) | ![v1 Closed](media/tvc_2_closed_diverter_pose.png) | ![v3 Open](media/tvc_v3_full_render.png) |
-
-- **`v1` (`cad/tvc_assembly/`):** Initial gas-dynamics sizing (`sim/tvc_paddle_physics.py`) and Blender prototype. Vertical servos took too much leverage and radial space, and the low-poly linkages clipped.
-- **`v2` (`cad/tvc_v2/`):** Rebuilt in parametric OpenCASCADE (`Build123d`) as a 1-of-4 proof. Mounted servos flat/tangentially against the motor casing with a 1-DOF slotted pin on the paddle back and a 2-DOF ball-link end on the horn.
-- **`v3` (`cad/tvc_v3_full/`):** Shortened and tapered the paddles, added 45° mitered closed tips, and multiplied to all 4 sides inside the `190 mm` hull cutaway.
-
-### `v3.2` (Stronger gusseted ears) → `v3.3` (Flipped concave dome + `-20°` active wide-open)
-
-| `v3.2` Closed (`+58°`, raised forks) | `v3.3` Wide-Open (`-20°`, flipped dome) |
+| VESPER TVC v6.2 — 8° Diagonal + Shutoff | VESPER TVC v6.2 — +8° Pitch Open |
 | :---: | :---: |
-| ![v3.2 Closed](media/tvc_v3_2_render.png) | ![v3.3 Wide-Open](media/tvc_v3_3_render.png) |
+| ![VESPER TVC v6.2 diagonal tilt and shutoff](media/vesper_tvc_v6_2_diag8_shutoff_render.png) | ![VESPER TVC v6.2 pitch 8 deg open](media/vesper_tvc_v6_2_pitch8_render.png) |
 
-- **`v3.2` (`cad/tvc_v3_2/`):** Thickened the crown ears (`6.0 mm` gussets) and thinned the paddles for better radial exhaust spill when closed.
-- **`v3.3` (`cad/tvc_v3_3/`):** Flipped the paddles inside-out into a concave-upward dome (`Z_ceiling = +17.0 mm`), lowered the anchor to `(25.5, +3.5 mm)` to keep steel pushrods in the paddle shadow, and extended the rear linkage arm with a deeper slot (`ROD_T_LEN = 53.9 mm`) so the opposite paddle actively pulls **open to `-20°`** during steering instead of blocking the deflected plume. Added the first offline WebGL joystick simulator: `media/tvc_v3_3_joystick_sim.html`.
+## What VESPER TVC v6.2 Is
 
-### `v4` (8-paddle sunflower hybrid) → `v4.2` (Shielded 1-post cardinal + lowered diagonal anchors)
+`v6.2` is a whole-motor 2-DOF Cardan gimbal built around an AeroTech `K185W` (`54 mm`) landing motor, with two blunt ceramic throttle jaws riding directly on the moving nozzle end so steering and throttling happen at the same time with no interlock.
 
-| `v4` Diagonal TVC (exposed anchors) | `v4.2` Diagonal TVC (latest) | `v4.2` Shutoff + Sunflower Fold | `v4.2` XZ Cutaway |
-| :---: | :---: | :---: | :---: |
-| ![v4 Diag](media/tvc_v4_render.png) | ![v4.2 Diag](media/tvc_v4_2_diag_render.png) | ![v4.2 Shutoff](media/tvc_v4_2_shutoff_render.png) | ![v4.2 Section](media/tvc_v4_2_closeup_section.png) |
+It replaces the free-bearing swivel servo turrets from `v6.1`. In `v6.1`, the bearing post sat offset behind the servo horn, which created a twisting kick on the servo body under load, allowed slight lateral flop before loading up, and hung the weight of each metal-gear servo off a single flat bearing during a 17–20 G ascent. `v6.2` bolts both TVC servos rigidly to the upper structural ring and uses `M5` high-misalignment steel rod-end Heim joints on turnbuckle pushrods down to a lowered double-shear collar.
 
-- **`v4` (`cad/tvc_v4_8paddle/`):** Added 4 diagonal TVC-only **"90°-pinched cylinder"** corner paddles (`45°, 135°, 225°, 315°`) — narrow tangentially at the root (`7.2 × 5.8 mm`), round through the middle, flaring to `16.0 mm wide × 3.2 mm thick` at the tip. Piggybacked 4 low-profile HV corner servos (`AGFRC B44BLS` / `Savöx SC-1251MG` class) on under-servo gusset bridges (`Z = -92.0..-85.5 mm`) inside the `186 mm` hull ID. Above `20%` throttle, an interlock folds all 4 corners flat outward at **`-90°` ("sunflower")** before the cardinal dome closes.
-- **`v4.2` (`cad/tvc_v4_2/` — current latest):** Fixed anchor exhaust exposure spotted in the `v4` simulator:
-  - **Cardinal paddles (`0°, 90°, 180°, 270°`):** Inverted to a **single `5.4 mm` central post** hidden inside a blind pocket in the paddle hood (`4.4 mm` solid side cheeks + unslotted solid front/top ceramic wall). Flush hinge pin shortened to `16.4 mm`.
-  - **Diagonal paddles (`45°, 135°, 225°, 315°`):** Lowered the twin `3.6 mm` clevis forks to `(34.5, -4.5 mm)` so the fork tops end at **`Z = -0.5 mm`** — strictly below the `Z = 0.0` nozzle exit plane. Extended the pinched-cylinder blade height (`Z_local = 33.5 mm`, `ROD_C_LEN = 62.4 mm`) to keep the same `+38°` plume angle of attack while folding flat below `Z = 0.0`.
-  - **Zero collisions verified:** `61/61` valid watertight solids, `0` colliding pairs (`0.00 mm³`) on both `m2_tvc_v4_2_diag_tvc.step` and `m2_tvc_v4_2_shutoff_sunflower.step`.
+- **Gimbal range:** `±8.0°` full 360° cone (`2-DOF` stainless/Ti Cardan U-joint spider with `4× MR85ZZ` bearings)
+- **TVC actuators:** `2× AGFRC A50BHL` HV brushless servos rigidly bolted at `0°` and `90°` (`Z = -40..-32 mm` upper ring)
+- **Pushrods:** `M5` high-misalignment steel Heim-joint turnbuckles (`FK JMXL5T` / `Aurora AM-M5` class), `L = 85.45 mm`, `Ø7.4 mm` 4130 chromoly shaft (`5,700 N` static load rating, `15.30°` worst-case misalignment vs `±24°` rated)
+- **Gimbal collar:** 2-piece bolted collar lowered to `Z = -162 mm` with integral double-shear `M5` clevis lugs (`20.66 N·m`/axis stall torque capability)
+- **Throttle:** `2×` identical `AGFRC A50BHL` servos mounted on the moving motor casing driving blunt ceramic clamshell jaws (`-20°` open to `+58°` shut)
+- **CAD check:** `44/44` valid solids, `0` colliding pairs (`0.00 mm³`) across `neutral`, `pitch8_open`, and `diag8_shutoff` in OpenCASCADE (`cad/vesper_tvc_v6_2/`), and `61/61` valid solids with `0` collisions inside the full `NIHILO-1` landing configuration (`cad/nihilo_1/nihilo_1_landing_config.step`)
 
-### Interactive Offline 3D Joystick Simulators
-Open any of these directly in a browser (100% offline, zero external CDNs):
-- `media/tvc_v4_2_joystick_sim.html` — Latest 8-paddle hybrid with shielded 1-post cardinal + lowered corner anchors, throttle interlock, and live bending exhaust plume
-- `media/tvc_v4_8paddle_joystick_sim.html` — Previous `v4` 8-paddle simulator
-- `media/tvc_v3_3_joystick_sim.html` — 4-paddle `-20° .. +58°` differential TVC simulator
+### Want to Help Build This?
+
+I am building this as a solo prototyping project right now and would genuinely love to collaborate with other hobbyists, students, university rocketry clubs, or anyone who enjoys solid-motor GNC and mechanisms. If you have access to a CNC mill, lathe, test stand, CFD tools, or just want to tear apart the CAD, kinematics, or ESP32 firmware and spot mistakes I missed, open an issue or send a PR. Even small reviews or printed fit-check photos help a lot.
 
 ---
 
-## Vehicle Architecture & Flight Sequence
+## NIHILO-1 Flight Simulation (Latest Run — `v6.1` Bay)
 
-The vehicle keeps the entire aluminum + carbon hull reusable in one piece by opposing the two solid motors inside a `190 mm` OD × `2.85 m` airframe:
+Before finishing `v6.2`, I put together a full 6-DOF flight simulation of the `NIHILO-1` mother rocket carrying the `v6.1` gimbal bay (`sim/nihilo_1_sim.py`). The rocket launches off a tilted `6.0 m` rail (`3.8°` lean) on an `AeroTech N2000W` booster, sheds the fairing and spent booster at apogee roughly `878–1,172 m` downrange, weathervane-flips `180°`, glides back on 4 articulated wing flaps (`±35°`), and lands on an `AeroTech K185W` motor with `58°` deployed carbon legs.
 
-1. **Ascent (`M1`):** `AeroTech M1315W-PS` at the aft end pushes the rocket passively on 4 fixed fins to ~`2.58 km` (`Mach 0.85`). No ascent TVC gimbal is needed at high liftoff TWR.
-2. **Apogee Staging & Flip:** The tangent-ogive payload fairing ejects forward and the spent `M1` casing ejects aft, shifting the CG toward the `M2` end. The 4 fins naturally weathervane upward, flipping the vehicle `180°` in `~1.27 s` so `M2` points straight down.
-3. **Fin-Guided Descent:** Trailing-edge fin flaps (`±18°`) steer reactively toward the pad `(0, 0)` with zero knowledge of world wind.
-4. **Curve-Matched Hoverslam & Micro-Hover (`M2`):** `AeroTech J275W` fires around `55.9 m` AGL (`90.5%` avg open during braking). Below `1.2 m`, a bottom laser/ultrasonic ToF sensor guides a brief micro-hover before clamping the 4 cardinal paddles shut to settle onto the 4 hinged carbon legs.
+| Launch Stack (`N2000W` + Fairing) | Landing Config (`v6.1` Bay + `58°` Legs + Flaps) |
+| :---: | :---: |
+| ![NIHILO-1 launch stack](media/nihilo_1_launch_render.png) | ![NIHILO-1 landing config](media/nihilo_1_landing_render.png) |
 
-| Staging & Flip | Micro-Hover (Laser Guided) | Landed on Pad |
+### Telemetry & 10-Seed Monte Carlo
+
+![NIHILO-1 6-DOF flight telemetry and Monte Carlo bullseye](media/nihilo_1_telemetry.png)
+
+### What the Simulation Actually Models
+
+A few things I wanted to make sure were honest rather than optimistic:
+
+- **Blind flight controller:** The onboard controller gets zero wind data and zero knowledge of the real bleed thrust. It only reads noisy IMU, barometer, GPS, and LiDAR signals and reacts to whatever the wind is doing.
+- **Stochastic wind and gusts:** Hidden wind field with a continuous surface-to-altitude shear plus randomized Ornstein-Uhlenbeck gusts (`16.4–21.8 m/s` peak across the 10 seeds).
+- **Supersonic closed-paddle bleed thrust:** When the two throttle jaws clamp shut (`0%` command) on a live solid motor, supersonic exhaust still slips around the jaws and produces residual upward thrust. The sim injects a randomized `18%–20%` average bleed floor (`19.1–21.5 N` at shutoff) that the MCU has to deal with and shut off around.
+- **2nd-order loaded servo physics:** Earlier animation tests had unrealistically snappy servos. I replaced the simple rate clamp with a 2nd-order actuator model (`8 ms` digital PWM delay, `ωn = 52 rad/s`, `ζ = 0.80`, loaded speed caps of `110°/s` gimbal / `420°/s` jaw / `360°/s` flap, and finite accel limits of `2,200°/s²` gimbal / `5,000°/s²` jaw / `20,000°/s²` flap), plus single-stage IMU filtering and a pre-ignition TVC arm ramp. That cut hard pitch direction reversals from `38` down to `17` and got rid of pre-ignition thrashing.
+- **Active aero glide return:** The 4 trailing-edge wing flaps (`±35°`) steer the rocket back toward `(0, 0)` during the unpowered descent instead of only relying on the landing burn to fix horizontal error.
+
+### 10-Seed Monte Carlo Results (`data/nihilo_1_monte_carlo.json`)
+
+7 of 10 runs landed inside the `4.0 m` bullseye, and 9 of 10 landed upright (`0.00°–0.35°` tilt). Seed 43 landed `1.68 m` from the pad center but tipped over in a `21.8 m/s` peak gust.
+
+| Seed | Apogee AGL | Downrange | Peak Wind | Mean Bleed | Shutoff Bleed | Touchdown `Vz` / `Vh` | Tilt | Pad Error | Result |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **42 (Base)** | 3,617.7 m | 877.5 m | 20.5 m/s | 19.39% | 19.7 N | -1.14 / 0.57 m/s | 0.00° | 3.76 m | Pass |
+| 43 | 3,634.2 m | 944.6 m | 21.8 m/s | 17.59% | 19.8 N | -0.73 / 1.25 m/s | 94.76° | 1.68 m | Tipped (gust) |
+| 44 | 3,622.5 m | 951.6 m | 18.0 m/s | 18.46% | 19.8 N | -1.31 / 0.14 m/s | 0.00° | 3.99 m | Pass |
+| 45 | 3,639.4 m | 926.0 m | 17.8 m/s | 17.76% | 19.7 N | -1.10 / 0.17 m/s | 0.01° | 5.90 m | Upright (5.9 m) |
+| 46 | 3,563.9 m | 1,172.2 m | 17.5 m/s | 20.21% | 21.5 N | -1.03 / 0.22 m/s | 0.00° | 13.37 m | Upright (13.4 m) |
+| 47 | 3,653.8 m | 945.7 m | 16.4 m/s | 17.96% | 19.1 N | -1.26 / 0.45 m/s | 0.01° | 0.65 m | Pass |
+| 48 | 3,593.4 m | 1,097.8 m | 16.4 m/s | 19.78% | 19.7 N | -1.02 / 0.35 m/s | 0.01° | 3.08 m | Pass |
+| 49 | 3,716.3 m | 704.3 m | 16.5 m/s | 17.89% | 19.9 N | -1.04 / 0.90 m/s | 0.35° | 3.77 m | Pass |
+| 50 | 3,700.1 m | 688.1 m | 18.6 m/s | 19.55% | 21.5 N | -1.38 / 0.71 m/s | 0.00° | 0.86 m | Pass |
+| 51 | 3,644.3 m | 909.2 m | 17.2 m/s | 18.48% | 20.8 N | -0.96 / 0.28 m/s | 0.00° | 2.77 m | Pass |
+
+### Blender Simunimation Previews (`v6.1` Bay)
+
+Two videos were rendered straight from the flight telemetry (`nihilo_1_simunimation.blend`): a full-flight 3rd-person camera (`media/nihilo_1_simunimation_3rd_person.mp4`) and an internal bay camera overlooking the moving motor, servos, and exhaust end (`media/nihilo_1_simunimation_tvc_bay.mp4`).
+
+| Launch | Apogee Staging & Flip | Bleed Shutoff Touchdown |
 | :---: | :---: | :---: |
-| ![Apogee Flip](media/kf_2_apogee_flip.png) | ![Micro-Hover](media/kf_4_micro_hover.png) | ![Landed](media/kf_5_landed.png) |
+| ![3rd person launch preview](media/nihilo_1_anim_previews/prev_3p_1_launch.png) | ![3rd person apogee flip preview](media/nihilo_1_anim_previews/prev_3p_2_apogee_flip.png) | ![3rd person touchdown preview](media/nihilo_1_anim_previews/prev_3p_3_bleed_touchdown.png) |
+| **Bay Cam — Max Gimbal** | **Bay Cam — Mid Throttle** | **Bay Cam — Bleed Shutoff** |
+| ![Bay camera max gimbal](media/nihilo_1_anim_previews/prev_bay_1_max_gimbal.png) | ![Bay camera mid throttle](media/nihilo_1_anim_previews/prev_bay_2_mid_throttle.png) | ![Bay camera bleed shutoff](media/nihilo_1_anim_previews/prev_bay_3_bleed_shutoff.png) |
+
+*(An offline interactive 3D replay is also in `media/nihilo_1_flight_viewer_3d.html`. Note that the Blender videos were rendered with the `v6.1` bay before the `v6.2` Heim-joint redesign.)*
+
+---
+
+## Major Version Changes (`v6.2` back to `v1`)
+
+Each revision lives in its own folder under `cad/` so nothing gets overwritten when testing a new idea.
+
+### `v6.1` — Free-Bearing Swivel Servo Platforms (`cad/vesper_tvc_v6_1/`)
+
+| `v6.1` 8° Diag + Shutoff | `v6.1` Pitch +8° Open | `v6.1` XZ Cutaway |
+| :---: | :---: | :---: |
+| ![VESPER v6.1 diag shutoff](media/vesper_tvc_v6_1_diag8_shutoff_render.png) | ![VESPER v6.1 pitch 8](media/vesper_tvc_v6_1_pitch8_render.png) | ![VESPER v6.1 cutaway](media/vesper_tvc_v6_1_section_render.png) |
+
+Removed the small 2-DOF ball joints from `v6.0` to get `800 N` peak axial capability using heavy `9.5 × 5.2 mm` 1-DOF flat bars, double-shear `M4` pins, and `6000-2RS` bearings that let the servo mounts swivel. Also lowered the gimbal collar from `Z = -140 mm` to `Z = -162 mm` (`+15.7%` leverage). Verified `48/48` valid solids, `0` collisions. **Replaced by `v6.2`** after catching the offset-torque kick, linkage slop, and 20 G cantilevered bearing stress.
+
+### `v6.0` — First Full-Motor Cardan Gimbal (`cad/vesper_tvc_v6_0/`)
+
+| `v6.0` 8° Diag + Shutoff | `v6.0` Pitch +8° Open | `v6.0` XZ Cutaway |
+| :---: | :---: | :---: |
+| ![VESPER v6.0 diag shutoff](media/vesper_tvc_v6_0_diag8_shutoff_render.png) | ![VESPER v6.0 pitch 8](media/vesper_tvc_v6_0_pitch8_render.png) | ![VESPER v6.0 cutaway](media/vesper_tvc_v6_0_section_render.png) |
+
+Moved away from exhaust paddles entirely for TVC. Mounted the `54 mm` landing motor on a low-profile 2-DOF Cardan U-joint (`MR85ZZ` bearings) inside the `190 mm` viewing-window hull, pushed by `2× AGFRC A50BHL` servos with 3D ball-link pushrods (`±8.0°` cone). Kept 2 identical servos riding on the moving motor for simultaneous blunt-jaw throttling (`38/38` solids, `0` collisions). **Changed in `v6.1`** because small ball links didn't inspire confidence at `800 N`.
+
+### `v5` Beta — 6-Paddle Decoupled Hybrid (`cad/tvc_v5/`)
+
+| `v5` Blunt 2-Jaw Shutoff | `v5` Diagonal TVC | `v5` Dual-Diagonal Cardinal | `v5` XZ Cutaway |
+| :---: | :---: | :---: | :---: |
+| ![v5 shutoff](media/tvc_v5_shutoff_render.png) | ![v5 diag TVC](media/tvc_v5_diag_tvc_render.png) | ![v5 cardinal TVC](media/tvc_v5_cardinal_tvc_render.png) | ![v5 cutaway](media/tvc_v5_shutoff_section.png) |
+
+Cut from `8` servos to `6` by dropping two cardinal paddles and splitting roles: `2×` blunt ceramic throttle jaws (`0°, 180°`) and `4×` wider `22.5 mm` diagonal TVC paddles (`45°, 135°, 225°, 315°`). Used an interlock so the throttle jaws parked open at `-20°` during TVC and the diagonal paddles folded to `-90°` during throttling. Added 2-piece M3 split clamps (`49/49` solids, `0` collisions). **Changed in `v6.0`** to allow true simultaneous throttle + TVC without paddles in the exhaust.
+
+### `v4` → `v4.2` — 8-Paddle Sunflower Hybrid (`cad/tvc_v4_8paddle/`, `cad/tvc_v4_2/`)
+
+| `v4` Diagonal TVC | `v4.2` Diagonal TVC | `v4.2` Shutoff + Fold | `v4.2` XZ Cutaway |
+| :---: | :---: | :---: | :---: |
+| ![v4 diag](media/tvc_v4_render.png) | ![v4.2 diag](media/tvc_v4_2_diag_render.png) | ![v4.2 shutoff](media/tvc_v4_2_shutoff_render.png) | ![v4.2 cutaway](media/tvc_v4_2_closeup_section.png) |
+
+`v4` added 4 corner TVC-only "pinched cylinder" paddles on piggybacked low-profile servos that folded flat outward (`-90°`) before the 4 cardinal throttle paddles closed. `v4.2` fixed exposed hardware in the exhaust: switched cardinal paddles to a single `5.4 mm` shielded post inside a blind pocket and lowered the diagonal clevis forks below `Z = 0` (`61/61` solids, `0` collisions).
+
+### `v1` → `v3.3` — Early 4-Paddle Concepts (`cad/tvc_assembly/` .. `cad/tvc_v3_3/`)
+
+| `v1` Open (Blender) | `v1` Closed (Blender) | `v3` Full 4-Paddle | `v3.2` Raised Forks | `v3.3` Flipped Dome (`-20°`) |
+| :---: | :---: | :---: | :---: | :---: |
+| ![v1 open](media/tvc_1_open_tvc_pose.png) | ![v1 closed](media/tvc_2_closed_diverter_pose.png) | ![v3 open](media/tvc_v3_full_render.png) | ![v3.2 closed](media/tvc_v3_2_render.png) | ![v3.3 wide open](media/tvc_v3_3_render.png) |
+
+- **`v1`:** Initial gas-dynamics sizing (`sim/tvc_paddle_physics.py`) and Blender mockup.
+- **`v2`:** Rebuilt parametrically in OpenCASCADE (`Build123d`) as a 1-of-4 proof with flat-mounted servos.
+- **`v3` / `v3.2`:** Full 4-paddle layout inside the `190 mm` hull, then thicker `6.0 mm` gusseted crown ears.
+- **`v3.3`:** Flipped paddles into a concave-upward dome and extended the rear arm so the opposite paddle actively pulled open to `-20°` during steering.
+
+---
+
+## Flight Computer Firmware (`NIHILO-1` / `VESPER TVC v6.2`)
+
+[`firmware/nihilo_1_flight_computer.ino`](firmware/nihilo_1_flight_computer.ino) targets an **ESP32-S3** and includes:
+
+- **Fixed-servo Heim-joint IK:** Closed-form `solve_vesper_v62_tvc_ik()` and `solve_throttle_jaw_horn_deg()` matching the `v6.2` CAD dimensions.
+- **10-mode flight state machine:** `PAD_CALIBRATION` → `PAD_ARMED` → `ASCENT_POWERED` → `ASCENT_COAST` → `APOGEE_STAGE_FLIP` → `AERO_GLIDE_RETURN` → `HOVERSLAM_PID` → `TERMINAL_HOVER_LQR` → `BLEED_SHUTOFF_SETTLE` → `LANDED_SAFE`, with explicit actuator ownership per phase, bumpless integrator resets, and pyro interlocks.
+- **100 Hz navigation:** Pad gyro-bias and QNH calibration, WGS84→ENU projection, IMU + Baro + RTK-GPS + LiDAR fusion with dead-reckoning fallback on GPS loss, live range/bearing to pad, and an online bleed-thrust estimator.
+- **50 Hz flight logging:** 108-byte packed records buffered in a 4 KB RAM ring buffer, written to microSD with `LittleFS` failover, flushed immediately on flight events, plus a 10 Hz serial telemetry stream.
+
+---
+
+## Interactive Offline 3D Simulators
+
+Open any of these HTML files directly in a browser (no internet or CDN required):
+
+- `media/nihilo_1_flight_viewer_3d.html` — 3D replay of the latest `NIHILO-1` flight
+- `media/vesper_tvc_v6_1_joystick_sim.html` — `v6.1` swivel-turret gimbal + throttle
+- `media/vesper_tvc_v6_0_joystick_sim.html` — `v6.0` Cardan gimbal + throttle
+- `media/tvc_v5_joystick_sim.html` — `v5` 6-paddle hybrid (Option B interlock)
+- `media/tvc_v4_2_joystick_sim.html` — `v4.2` 8-paddle hybrid
+- `media/tvc_v3_3_joystick_sim.html` — `v3.3` 4-paddle differential TVC
 
 ---
 
@@ -71,160 +155,58 @@ The vehicle keeps the entire aluminum + carbon hull reusable in one piece by opp
 
 ```text
 ├── cad/
-│   ├── mother_rocket_vtol.{blend,glb,stl}   # Base 190 mm OD rocket model
-│   ├── tvc_assembly/                        # v1 Blender concept + component STLs
-│   ├── tvc_v2/                              # v2 Build123d 1-of-4 proof
-│   ├── tvc_v3_full/                         # v3 4-paddle colored assembly
-│   ├── tvc_v3_2/                            # v3.2 raised gusseted forks
-│   ├── tvc_v3_3/                            # v3.3 flipped dome, -20 deg open
-│   ├── tvc_v4_8paddle/                      # v4 8-paddle sunflower hybrid
-│   └── tvc_v4_2/                            # v4.2 shielded anchors (LATEST)
+│   ├── nihilo_1/                  # Full launch/landing STEPs, STLs, anim parts, .blend
+│   ├── vesper_tvc_v6_2/           # Latest fixed-servo + M5 Heim-joint TVC CAD
+│   ├── vesper_tvc_v6_1/           # Swivel-turret 800 N TVC CAD
+│   ├── vesper_tvc_v6_0/           # First Cardan gimbal CAD
+│   ├── tvc_v5/                    # 6-paddle beta CAD
+│   └── tvc_assembly/ .. tvc_v4_2/ # Earlier exhaust-paddle revisions
 ├── config/
-│   └── mission.json                         # Editable rocket, motor, wind & landing inputs
+│   ├── nihilo_1_mission.json      # NIHILO-1 masses, motors, winds & servo limits
+│   └── mission.json               # Earlier M1315W/J275W baseline config
 ├── data/
-│   ├── latest_flight.{json,csv}             # 24 Hz telemetry from baseline run
-│   └── tvc_paddle_analysis.json             # TVC deflection / side-force sweep
+│   ├── nihilo_1_flight.{json,csv} # Latest baseline flight telemetry
+│   ├── nihilo_1_monte_carlo.json  # Latest 10-seed Monte Carlo summary
+│   └── nihilo_1_motors.json       # N2000W & K185W thrust curves
 ├── docs/
-│   ├── PROJECT_HANDOFF.md                   # Timestamped notes + full ordered file index
-│   └── TVC_SYSTEM_DESIGN.md                 # COTS parts, nozzle sizing & FoS notes
+│   ├── PROJECT_HANDOFF.md         # Full lab notes, dimensions & file history
+│   └── TVC_SYSTEM_DESIGN.md       # Nozzle sizing, COTS specs & FoS notes
 ├── firmware/
-│   └── esp32_flight_computer.ino            # Starter ESP32 sketch (4-vane mixer)
-├── media/
-│   ├── flight_viewer_3d.html                # Offline 3D flight replay with slider
-│   ├── tvc_v4_2_joystick_sim.html           # Latest 8-paddle WebGL joystick sim
-│   ├── tvc_v4_8paddle_joystick_sim.html     # v4 8-paddle WebGL joystick sim
-│   ├── tvc_v3_3_joystick_sim.html           # v3.3 4-paddle WebGL joystick sim
-│   ├── vtol_simunimation.mp4                # 1:1 real-time 24 fps Blender video
-│   └── *.png                                # Flight keyframes & TVC studio renders
+│   ├── nihilo_1_flight_computer.ino  # ESP32-S3 firmware (v6.2 IK, nav, logging)
+│   └── esp32_flight_computer.ino     # Earlier 4-vane starter sketch
+├── media/                         # Renders, telemetry plots, MP4s, offline HTML sims
 └── sim/
-    ├── vtol_6dof.py                         # 6-DOF quaternion physics + pad contact
-    ├── build_viewer.py                      # Generates media/flight_viewer_3d.html
-    ├── blender_animate.py                   # Keyframes Blender scene from latest_flight.json
-    ├── tvc_paddle_physics.py                # De Laval + oblique-shock TVC solver
-    └── build_tvc_*.py                       # Parametric CAD & joystick sim generators
+    ├── nihilo_1_sim.py            # 6-DOF sim w/ 2nd-order servos & Monte Carlo
+    ├── build_vesper_tvc_v6_2_cad.py
+    ├── build_nihilo_1_{cad,plots,viewer,simunimation}.py
+    └── build_tvc_*.py             # Earlier CAD & joystick sim scripts
 ```
 
 ---
 
-## Assumed Hardware & Bill of Materials
+## Motors Used (`NIHILO-1`)
 
-### Structure (Mother Rocket)
-- **Outer Hull:** `190 mm` OD, `2.05 m` length, `1.0–1.2 mm` 6061-T6 aluminum sheet (`~3.4 kg`)
-- **Internal Frame:** `6×` carbon bulkheads + `6×` longitudinal carbon rods (`~1.8 kg`)
-- **Fins:** `4×` swept composite fins (`498 mm` tip-to-tip span) + `4×` trailing-edge steering flaps (`±18°`, `~1.6 kg`)
-- **Landing Legs:** `4×` `0.52 m` hinged carbon rods + footpads, stowed at `-5°` inside the fairing and deployed to `+42°`
-- **Reusable Dry Mass (no motors/fairing):** **`9.80 kg`**
-- **Ejectable Fairing:** `0.80 m` tangent-ogive nose fairing (**`1.20 kg`**)
+- **Ascent (`M1`):** `AeroTech N2000W` (`Ø98 × 1,046 mm`, `13,263 N·s`, `7.68 s` burn, ejected aft at apogee)
+- **Landing (`M2`):** `AeroTech K185W` (`Ø54 × 437 mm`, `1,358 N·s`, `7.71 s` burn, `~19%` closed-paddle bleed floor)
 
-### Avionics & TVC Actuators (`v4.2` 8-Paddle Setup)
-- **MCU:** `ESP32 DevKit` (or `Teensy 4.1` upgrade)
-- **Sensors:** `MPU-6050` (starter) / `ICM-42688-P` (flight IMU), `BMP280` / `BMP390` barometer, bottom `VL53L1X` / LiDAR ToF rangefinder (`0.01–45 m`)
-- **Cardinal Paddles (4×):** Isostatic graphite / ceramic dome paddles (`-20° .. +58°`), inverted 1-post shielded anchor
-- **Cardinal Servos (4×):** `DS3235 PRO` HV digital metal-gear (`40 × 20 × 38.5 mm`, `4.02 N·m` @ `7.4 V`)
-- **Diagonal Corner Paddles (4×):** Pinched-cylinder TVC-only paddles (`-90°` sunflower .. `+38°` active), lowered 2-post forks below `Z = 0`
-- **Corner Servos (4×):** Low-profile HV metal-gear (`40 × 20 × 26.5 mm`, `AGFRC B44BLS` / `Savöx SC-1251MG` class), piggybacked on under-servo gussets
-- **Nozzle Insert:** Custom single-throat graphite De Laval (`Ø50.4 mm` OD, `d_t = 7.00 mm`, `d_e = 19.50 mm` — replaces stock Medusa multi-throat insert; verify in [openMotor](https://github.com/reilleya/openMotor) before machining)
-- **Pyro & Power:** `2×` `IRLZ44N` logic-level MOSFETs + `10 kΩ` pull-downs, `2S` LiPo, dedicated high-current HV servo bus
+Earlier `M1315W-PS` / `J275W` baseline files are still kept in `sim/vtol_6dof.py` and `data/latest_flight.json`.
 
 ---
 
-## Certified Motor Data & Thrust Curves
+## Running Locally
 
-Data sourced from official AeroTech TRA/NAR spec sheets and ThrustCurve.org.
-
-### Launch Motor — AeroTech M1315W-PS (RMS-75/6400)
-| Spec | Value |
-| :--- | :--- |
-| Total Impulse | `6,714 N·s` |
-| Burn Time | `5.40 s` |
-| Peak Thrust | `2,002 N` (`450 lb`) |
-| Loaded / Propellant Mass | `5.675 kg` / `3.351 kg` (`2.324 kg` empty case ejected) |
-
-| Time (s) | Thrust (N) | Time (s) | Thrust (N) | Time (s) | Thrust (N) |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.00 | 0.0 | 0.70 | 380 lbf (1690) | 3.50 | 286 lbf (1272) |
-| 0.08 | 260 lbf (1157) | 1.00 | 375 lbf (1668) | 3.85 | 250 lbf (1112) |
-| 0.15 | 415 lbf (1846) | 1.50 | 355 lbf (1579) | 4.10 | 185 lbf (823) |
-| 0.18 | 450 lbf (2002) | 2.00 | 338 lbf (1504) | 4.40 | 108 lbf (480) |
-| 0.28 | 405 lbf (1801) | 2.50 | 326 lbf (1450) | 4.75 | 55 lbf (245) |
-| 0.40 | 385 lbf (1713) | 3.00 | 308 lbf (1370) | 5.10 / 5.40 | 18 lbf (80) / 0.0 |
-
-*(Curves in `sim/vtol_6dof.py` are normalized directly to `6,714 N·s`.)*
-
-### Landing Motor — AeroTech J275W (RMS-54/852)
-Curve-matched to the `~10.5 kg` landing mass so the natural regressive tail crosses hover weight (`~105 N`) right around `3.13 s`.
-
-| Spec | Value |
-| :--- | :--- |
-| Total Impulse | `774 N·s` |
-| Burn Time | `3.90 s` |
-| Peak Thrust | `336.4 N` (raw RASP curve) |
-| Loaded / Propellant Mass | `0.864 kg` / `0.472 kg` (`0.392 kg` empty case) |
-
-| Time (s) | Thrust (N) | Time (s) | Thrust (N) | Time (s) | Thrust (N) |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.000 | 0.0 | 1.298 | 329.5 | 2.674 | 167.9 |
-| 0.075 | 239.7 | 1.451 | 325.3 | 2.827 | 153.0 |
-| 0.227 | 289.1 | 1.604 | 310.0 | 2.980 | 138.1 |
-| 0.380 | 299.8 | 1.756 | 292.9 | 3.133 | 105.6 |
-| 0.533 | 312.7 | 1.909 | 275.7 | 3.285 | 67.4 |
-| 0.686 | 323.9 | 2.063 | 257.3 | 3.439 | 29.2 |
-| 0.840 | 332.2 | 2.216 | 234.9 | 3.592 | 14.6 |
-| 0.992 | 336.4 | 2.369 | 213.1 | 3.745 | 6.7 |
-| 1.145 | 335.1 | 2.521 | 182.5 | 3.898 | 0.0 |
-
-*(An alternate `AEROTECH_K185W` — `1,500 N·s`, `8.0 s`, `1.418 kg` loaded — is kept in `sim/vtol_6dof.py` for comparison.)*
-
----
-
-## Baseline Simulation Results
-
-Hidden wind field: `(2.2, -1.4) m/s` surface → `(5.5, -2.8) m/s` aloft at `2 km`, `±1.2 m/s` gusts (never passed to the flight controller).
-
-| Metric | Result |
-| :--- | :---: |
-| Apogee / Max Mach | `2,577.0 m` / `0.85` |
-| Staging → Natural 180° Flip | `21.07 s` → `22.34 s` (`1.27 s`) |
-| `J275W` Ignition Altitude | `55.91 m` (`80.62 s`) |
-| Landing Burn Used / Margin | `3.13 s` / `0.77 s` (`9.7 g` left, `97.9%` burned) |
-| Avg Hoverslam Throttle (Open %) | `90.5%` |
-| Micro-Hover (Laser Sensor) | `6.99 cm` (`0.163 s`) → clamped shut |
-| Touchdown Speed (Vert / Horiz) | `-0.620 m/s` / `0.301 m/s` |
-| Touchdown Tilt / Pad Error | `0.49°` / `2.52 m` (`[1.28, -2.17] m`) |
-| Initial Pad Z / Min Footpad Z | `0.0000 m` / `-0.0047 m` (`4.7 mm` spring flex) |
-| Real-Time Flight Duration | `85.50 s` (`2,053 frames` @ `24 fps`) |
-
----
-
-## How to Run
-
-### 1. 6-DOF Flight Simulation (Python 3, stdlib only)
-Edit `config/mission.json` to change masses, motors, wind, or landing parameters:
+### `NIHILO-1` 6-DOF Sim, Plots & 3D Viewer
 ```bash
-py sim/vtol_6dof.py
+py sim/nihilo_1_sim.py
+py sim/build_nihilo_1_plots.py
+py sim/build_nihilo_1_viewer.py
 ```
-Outputs `data/latest_flight.json` and `data/latest_flight_log.csv`.
 
-### 2. Offline 3D Flight Replay
+### `VESPER TVC v6.2` CAD (`Build123d` + `numpy`)
 ```bash
-py sim/build_viewer.py
+py sim/build_vesper_tvc_v6_2_cad.py
 ```
-Open `media/flight_viewer_3d.html` in any browser.
+Outputs all STEP/STL assemblies and individual prototyping parts into `cad/vesper_tvc_v6_2/`.
 
-### 3. Parametric TVC CAD (`Build123d`) & Joystick Sim
-Requires Python with `build123d` and `numpy`:
-```bash
-py sim/build_tvc_v4_2_cad.py
-py sim/build_tvc_v4_2_joystick_sim.py
-```
-Outputs all `v4.2` STEP/STL files in `cad/tvc_v4_2/` and `media/tvc_v4_2_joystick_sim.html`.
-
-### 4. Real-Time Blender Animation (Optional)
-Requires Blender 4.x/5.x:
-```bash
-blender -b cad/mother_rocket_vtol.blend -P sim/blender_animate.py
-```
-Outputs `cad/mother_rocket_simunimation.blend` and `media/vtol_simunimation.mp4`.
-
-### 5. ESP32 Firmware (Starter 4-Vane)
-Open `firmware/esp32_flight_computer.ino` in the Arduino IDE, install `ESP32Servo`, `Adafruit MPU6050`, `Adafruit BMP280`, and `Adafruit Unified Sensor`, select your ESP32 board, and upload. Always bench-test with no motors or igniters connected.
+### ESP32-S3 Firmware
+Open [`firmware/nihilo_1_flight_computer.ino`](firmware/nihilo_1_flight_computer.ino) in the Arduino IDE and select an ESP32-S3 board. Bench-test strictly with no motors or igniters connected.
