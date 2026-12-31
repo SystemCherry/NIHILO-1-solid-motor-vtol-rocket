@@ -25,7 +25,57 @@ I am building this as a solo prototyping project right now and would genuinely l
 
 ---
 
-## NIHILO-1 Flight Simulation (Latest Run — `v6.1` Bay)
+## Experimental Unified C++17 SIL/HIL Flight Test Simulator (`VESPER TVC v6.2`)
+
+The latest simulation and firmware milestone unifies the flight computer into a **single pure C++17 core** ([`firmware/nihilo_fc/src/core/`](firmware/nihilo_fc/README.md)) that runs identically on **both** the dual-core **ESP32-S3** (`200 Hz` Core 1 GNC / Core 0 lock-free SD + bench Wi-Fi tuner) and inside a modular **RK4 6-DOF simulator** ([`sim/flight_sim/`](sim/flight_sim/run_sim.py)) via an auto-compiled native SIL DLL — eliminating Python-vs-firmware drift. A non-blocking binary **COBS + CRC16 USB-Serial HIL bridge** lets a real ESP32-S3 fly the simulator live.
+
+See the plain-English walkthrough in [`docs/FLIGHT_SIM_AND_FIRMWARE_GUIDE.txt`](docs/FLIGHT_SIM_AND_FIRMWARE_GUIDE.txt), or double-click [`run_flight_sim.bat`](run_flight_sim.bat) on Windows.
+
+![NIHILO-1 C++17 SIL Diagnostics](media/nihilo_1_sil_diagnostics.png)
+
+### What the New Simulator Adds
+
+- **Multi-rate raw hardware sensors (no pre-fused truth):** `200 Hz` IMU (thrust-coupled vibration, biases, lever-arm accel, `±16 g` / `±2000°/s` saturation), `50 Hz` barometer (QNH offset + transonic Mach 1 static-port dip), `10 Hz` RTK-GPS (`80 ms` receiver latency, `>8 g` ascent lockout, dropout injection), `100 Hz` LiDAR (low-altitude exhaust-wash noise & outlier spikes), 3-axis magnetometer, and HV LiPo voltage sag.
+- **Mechanical & aero realism:** `VESPER v6.2` servo-horn simulation with backlash deadband, PWM resolution quantization, `333 Hz` phase jitter, and exact Newton-Raphson **forward kinematics**; high-AoA (`0–90°`) nonlinear low-aspect-ratio wing/flap curves; solid-motor impulse, burn-rate, igniter-delay, thrust-misalignment, and roll-swirl dispersion; and RK4 rigid-body integration.
+- **Upgraded onboard estimator & control (`firmware/nihilo_fc/src/core/`):** 9-DOF Mahony AHRS, **3-state vertical KF `[h, vz, b_az]`** with transonic baro gating and Mahalanobis LiDAR washout spike rejection, **2D horizontal KFs** with `80 ms` GPS latency compensation, torque-normalized PID with clamping anti-windup, `cos(body)·cos(gimbal)` vertical thrust compensation, and a **12-mode safety FSM** (including `ABORT_SAFE` and `BENCH_TEST`).
+- **4/4 C++17 core unit tests passing:** `VESPER v6.2` IK↔FK round-trip error `0.000029°` (`15.30°` max Heim angle vs `±24°` rated), `VerticalKF3` `+15 m` LiDAR spike rejection, disarmed FSM pyro interlocks, and COBS+CRC16 HIL framing.
+
+### 9-Scenario Hardware & Fault Stress Suite (`data/nihilo_1_sil_stress_suite.json`)
+
+**6/9 bullseye `PASS`**, **7/9 upright** under full raw multi-rate sensors and servo-horn backlash:
+
+| Scenario | Pad Error | Touchdown `Vz` / `Vh` | Tilt | Est Pos / Att RMSE | LiDAR Spikes Rej. | Final State | Result |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `nominal_seed42` | 0.96 m | -1.58 / 0.16 m/s | 0.01° | 1.04 m / 1.19° | 9 | `LANDED_SAFE` | Pass |
+| `gust_storm_seed43` | 4.82 m | -1.94 / 0.82 m/s | 0.00° | 1.01 m / 1.92° | 21 | `LANDED_SAFE` | Upright |
+| `heavy_backlash_1deg` | 0.89 m | -1.58 / 0.15 m/s | 0.01° | 1.04 m / 1.20° | 9 | `LANDED_SAFE` | Pass |
+| `imu_vibration_3x` | 0.48 m | -1.44 / 0.21 m/s | 0.00° | 1.09 m / 2.08° | 35 | `LANDED_SAFE` | Pass |
+| `lidar_heavy_washout` | 0.88 m | -1.36 / 0.19 m/s | 0.00° | 1.04 m / 1.19° | 105 | `LANDED_SAFE` | Pass |
+| `gps_blackout_descent_10s` | 0.71 m | -1.58 / 0.26 m/s | 0.01° | 1.06 m / 1.28° | 19 | `LANDED_SAFE` | Pass |
+| `motor_cold_low_impulse` | 1.85 m | -2.94 / 0.16 m/s | 0.00° | 1.04 m / 1.20° | 15 | `LANDED_SAFE` | Hard TD (`-2.94 m/s`) |
+| `motor_hot_high_impulse` | 1.25 m | -2.07 / 0.15 m/s | 0.01° | 1.04 m / 1.20° | 13 | `LANDED_SAFE` | Pass |
+| `thrust_misalign_and_roll` | 256.92 m | -3.83 / 9.52 m/s | 96.93° | 0.98 m / 53.20° | 141 | `BLEED_SHUTOFF` | Fail (roll coupling) |
+
+### 10-Seed C++17 SIL Monte Carlo (`data/nihilo_1_sil_monte_carlo.json`)
+
+**7/10 upright** and **2/10 inside `≤ 4.0 m` bullseye** (strictly harder testbed than the earlier Python baseline: includes raw multi-rate sensors, thrust-coupled IMU vibration, `80 ms` GPS latency, LiDAR washout spikes, servo-horn backlash, and quantization):
+
+| Seed | Apogee AGL | Downrange | Peak Wind | Mean Bleed | Shutoff Bleed | Touchdown `Vz` / `Vh` | Tilt | Pad Error | Est Pos / Att RMSE | Result |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **42 (Base)** | 3,615.6 m | 1,077.0 m | 16.9 m/s | 19.32% | 19.9 N | -1.58 / 0.16 m/s | 0.01° | 0.96 m | 1.04 m / 1.19° | Pass |
+| 43 | 3,609.2 m | 1,051.5 m | 18.3 m/s | 17.54% | 19.7 N | -1.94 / 0.82 m/s | 0.00° | 4.82 m | 1.01 m / 1.92° | Upright |
+| 44 | 3,664.3 m | 762.8 m | 18.6 m/s | 18.64% | 21.4 N | -1.58 / 1.01 m/s | 96.93° | 8.12 m | 1.00 m / 1.98° | Tipped |
+| 45 | 3,654.9 m | 908.5 m | 17.2 m/s | 18.87% | 20.7 N | -1.32 / 0.66 m/s | 0.01° | 5.50 m | 1.02 m / 0.53° | Upright |
+| 46 | 3,653.0 m | 801.6 m | 16.2 m/s | 19.99% | 20.8 N | -1.69 / 0.76 m/s | 0.12° | 2.02 m | 1.03 m / 1.92° | Pass |
+| 47 | 3,669.6 m | 867.3 m | 14.9 m/s | 18.83% | 20.2 N | -1.36 / 2.16 m/s | 96.93° | 7.63 m | 1.02 m / 1.31° | Tipped |
+| 48 | 3,597.1 m | 1,062.8 m | 18.4 m/s | 18.85% | 20.2 N | -1.70 / 0.62 m/s | 0.00° | 5.84 m | 0.99 m / 1.65° | Upright |
+| 49 | 3,609.5 m | 1,069.8 m | 15.0 m/s | 17.99% | 17.9 N | -1.80 / 0.52 m/s | 0.00° | 12.81 m | 1.09 m / 1.45° | Upright |
+| 50 | 3,601.2 m | 1,078.6 m | 18.5 m/s | 18.79% | 21.6 N | -1.91 / 0.50 m/s | 0.00° | 7.00 m | 1.04 m / 0.60° | Upright |
+| 51 | 3,636.1 m | 953.7 m | 18.6 m/s | 18.51% | 18.6 N | -1.64 / 2.30 m/s | 96.93° | 8.47 m | 1.15 m / 1.33° | Tipped |
+
+---
+
+## Earlier NIHILO-1 Flight Simulation (`sim/nihilo_1_sim.py` — `v6.1` Bay)
 
 Before finishing `v6.2`, I put together a full 6-DOF flight simulation of the `NIHILO-1` mother rocket carrying the `v6.1` gimbal bay (`sim/nihilo_1_sim.py`). The rocket launches off a tilted `6.0 m` rail (`3.8°` lean) on an `AeroTech N2000W` booster, sheds the fairing and spent booster at apogee roughly `878–1,172 m` downrange, weathervane-flips `180°`, glides back on 4 articulated wing flaps (`±35°`), and lands on an `AeroTech K185W` motor with `58°` deployed carbon legs.
 
@@ -129,12 +179,12 @@ Cut from `8` servos to `6` by dropping two cardinal paddles and splitting roles:
 
 ## Flight Computer Firmware (`NIHILO-1` / `VESPER TVC v6.2`)
 
-[`firmware/nihilo_1_flight_computer.ino`](firmware/nihilo_1_flight_computer.ino) targets an **ESP32-S3** and includes:
+The active experimental firmware lives in **[`firmware/nihilo_fc/`](firmware/nihilo_fc/README.md)** (Arduino IDE **and** PlatformIO compatible), while the earlier single-file sketch is kept at [`firmware/nihilo_1_flight_computer.ino`](firmware/nihilo_1_flight_computer.ino) for reference.
 
-- **Fixed-servo Heim-joint IK:** Closed-form `solve_vesper_v62_tvc_ik()` and `solve_throttle_jaw_horn_deg()` matching the `v6.2` CAD dimensions.
-- **10-mode flight state machine:** `PAD_CALIBRATION` → `PAD_ARMED` → `ASCENT_POWERED` → `ASCENT_COAST` → `APOGEE_STAGE_FLIP` → `AERO_GLIDE_RETURN` → `HOVERSLAM_PID` → `TERMINAL_HOVER_LQR` → `BLEED_SHUTOFF_SETTLE` → `LANDED_SAFE`, with explicit actuator ownership per phase, bumpless integrator resets, and pyro interlocks.
-- **100 Hz navigation:** Pad gyro-bias and QNH calibration, WGS84→ENU projection, IMU + Baro + RTK-GPS + LiDAR fusion with dead-reckoning fallback on GPS loss, live range/bearing to pad, and an online bleed-thrust estimator.
-- **50 Hz flight logging:** 108-byte packed records buffered in a 4 KB RAM ring buffer, written to microSD with `LittleFS` failover, flushed immediately on flight events, plus a 10 Hz serial telemetry stream.
+- **Single shared C++17 GNC core (`src/core/`):** Exact closed-form `VESPER v6.2` fixed-servo Heim-joint IK/FK (`kinematics_v62.hpp`), 9-DOF Mahony AHRS + 3-state vertical KF + 2D horizontal KFs (`estimator.hpp`), torque-normalized PID/LQR with `cos(tilt)` compensation (`controller.hpp`), and a 12-mode safety FSM (`flight_computer.hpp`). Auto-compiled into a native SIL DLL by the Python flight test simulator so firmware and sim never drift.
+- **Dual-core ESP32-S3 (`nihilo_fc.ino`):**
+  - **Core 1 (`200 Hz`, Priority 5):** Deterministic sensor poll (or COBS+CRC16 USB-Serial HIL) → GNC → `333 Hz` HV servos & pyro interlocks → non-blocking push to a lock-free SPSC ring buffer.
+  - **Core 0 (`Priority 1`):** SD / `LittleFS` black-box logger drain (`blackbox_logger.hpp`), `10 Hz` telemetry, and a bench-only Soft-AP Wi-Fi PID tuner (`wifi_bench_tuner.hpp`) that powers off Wi-Fi automatically the instant the ARM switch is engaged or the vehicle leaves ground.
 
 ---
 
@@ -165,18 +215,25 @@ Open any of these HTML files directly in a browser (no internet or CDN required)
 │   ├── nihilo_1_mission.json      # NIHILO-1 masses, motors, winds & servo limits
 │   └── mission.json               # Earlier M1315W/J275W baseline config
 ├── data/
-│   ├── nihilo_1_flight.{json,csv} # Latest baseline flight telemetry
-│   ├── nihilo_1_monte_carlo.json  # Latest 10-seed Monte Carlo summary
-│   └── nihilo_1_motors.json       # N2000W & K185W thrust curves
+│   ├── nihilo_1_sil_flight.json      # C++17 SIL baseline flight telemetry
+│   ├── nihilo_1_sil_monte_carlo.json # C++17 SIL 10-seed Monte Carlo summary
+│   ├── nihilo_1_sil_stress_suite.json# 9-scenario hardware & fault stress results
+│   ├── nihilo_1_flight.{json,csv}    # Earlier Python baseline flight telemetry
+│   ├── nihilo_1_monte_carlo.json     # Earlier Python 10-seed Monte Carlo summary
+│   └── nihilo_1_motors.json          # N2000W & K185W thrust curves
 ├── docs/
+│   ├── FLIGHT_SIM_AND_FIRMWARE_GUIDE.txt # Plain-English guide to SIL/HIL & firmware
 │   ├── PROJECT_HANDOFF.md         # Full lab notes, dimensions & file history
 │   └── TVC_SYSTEM_DESIGN.md       # Nozzle sizing, COTS specs & FoS notes
 ├── firmware/
-│   ├── nihilo_1_flight_computer.ino  # ESP32-S3 firmware (v6.2 IK, nav, logging)
+│   ├── nihilo_fc/                 # Active unified C++17 dual-core ESP32-S3 + SIL/HIL core
+│   ├── nihilo_1_flight_computer.ino  # Earlier single-file ESP32-S3 sketch
 │   └── esp32_flight_computer.ino     # Earlier 4-vane starter sketch
-├── media/                         # Renders, telemetry plots, MP4s, offline HTML sims
+├── media/                         # Renders, telemetry/SIL plots, MP4s, offline HTML sims
+├── run_flight_sim.bat             # One-click Windows menu launcher for SIL/HIL/tests
 └── sim/
-    ├── nihilo_1_sim.py            # 6-DOF sim w/ 2nd-order servos & Monte Carlo
+    ├── flight_sim/                # Active modular RK4 6-DOF SIL/HIL simulator
+    ├── nihilo_1_sim.py            # Earlier Python 6-DOF sim w/ Monte Carlo
     ├── build_vesper_tvc_v6_2_cad.py
     ├── build_nihilo_1_{cad,plots,viewer,simunimation}.py
     └── build_tvc_*.py             # Earlier CAD & joystick sim scripts
@@ -195,7 +252,18 @@ Earlier `M1315W-PS` / `J275W` baseline files are still kept in `sim/vtol_6dof.py
 
 ## Running Locally
 
-### `NIHILO-1` 6-DOF Sim, Plots & 3D Viewer
+### New Unified C++17 SIL/HIL Flight Test Simulator (Recommended)
+Double-click [`run_flight_sim.bat`](run_flight_sim.bat) on Windows, or run from PowerShell:
+```powershell
+py sim/flight_sim/run_sim.py                  # Baseline flight (auto-compiles C++17 SIL DLL)
+py sim/flight_sim/plot_sil_diagnostics.py     # Generate media/nihilo_1_sil_diagnostics.png
+py sim/flight_sim/run_sim.py --stress-suite   # 9-scenario hardware & fault stress suite
+py sim/flight_sim/run_sim.py --monte-carlo 10 # 10-seed Monte Carlo sweep
+py sim/flight_sim/servo_bench_fit.py          # Servo step-response bench check
+py sim/flight_sim/run_sim.py --hil COM5       # Live ESP32-S3 USB-Serial HIL (pyserial)
+```
+
+### Earlier Python 6-DOF Sim, Plots & 3D Viewer
 ```bash
 py sim/nihilo_1_sim.py
 py sim/build_nihilo_1_plots.py
@@ -209,4 +277,13 @@ py sim/build_vesper_tvc_v6_2_cad.py
 Outputs all STEP/STL assemblies and individual prototyping parts into `cad/vesper_tvc_v6_2/`.
 
 ### ESP32-S3 Firmware
-Open [`firmware/nihilo_1_flight_computer.ino`](firmware/nihilo_1_flight_computer.ino) in the Arduino IDE and select an ESP32-S3 board. Bench-test strictly with no motors or igniters connected.
+Open [`firmware/nihilo_fc/nihilo_fc.ino`](firmware/nihilo_fc/nihilo_fc.ino) in the Arduino IDE (or build with PlatformIO via [`firmware/nihilo_fc/platformio.ini`](firmware/nihilo_fc/platformio.ini)) and select an ESP32-S3 board. Set `#define NIHILO_ENABLE_HIL_SERIAL 1` for live USB-Serial HIL (pyros hard-locked `LOW`). Bench-test strictly with no motors or igniters connected.
+
+---
+
+## Credits & Inspiration
+
+The experimental C++17 flight computer and modular RK4 6-DOF SIL/HIL simulator learned from and were inspired by:
+
+- **[AeroVECTOR](https://github.com/GuidodiPasquo/AeroVECTOR)** by Guido di Pasquo (GPLv3) — loaded 2nd-order servo characterization & bench step harness, torque-normalized thrust-scaled PID with clamping anti-windup, high-AoA low-aspect-ratio fin aerodynamics informed by wind-tunnel data, and Python-to-MCU Serial SITL concept.
+- **[TVC_Self_Landing_Rocket](https://github.com/UrosKukovic/TVC_Self_Landing_Rocket)** by Uroš Kukovič (Master's Thesis, University of Maribor, 2026, CC BY-NC 4.0) — real-world sim-to-real failure modeling (linkage backlash, thrust-coupled IMU vibration, exhaust-wash LiDAR noise, IMU mounting alignment, roll coupling), Kalman filtering, `cos(pitch)·cos(yaw)` vertical thrust compensation, and bench-only ESP32 Soft-AP Wi-Fi PID tuner.
