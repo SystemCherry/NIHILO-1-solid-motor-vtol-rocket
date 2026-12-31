@@ -1,0 +1,3 @@
+# Generated offline 3D WebGL viewers/sims embed large base64 CAD meshes;
+# exclude them from GitHub's language breakdown while keeping them hosted.
+media/*.html linguist-generated=true
