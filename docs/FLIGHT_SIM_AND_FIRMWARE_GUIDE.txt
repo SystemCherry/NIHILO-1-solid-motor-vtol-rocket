@@ -1,0 +1,194 @@
+================================================================================
+NIHILO-1 / VESPER TVC v6.2 — FLIGHT TEST SIMULATOR & FIRMWARE GUIDE
+================================================================================
+Status: EXPERIMENTAL (Active Engineering Baseline)
+Target Vehicle: NIHILO-1 (AeroTech N2000W ascent + K185W landing, VESPER TVC v6.2)
+Target Hardware: ESP32-S3 Dual-Core Flight Computer
+
+--------------------------------------------------------------------------------
+1. THE BIG IDEA ("ONE-STOP SOLUTION")
+--------------------------------------------------------------------------------
+Previously, the rocket had two separate "brains": a Python controller inside the
+simulator and a separate Arduino file for the ESP32-S3. Whenever you changed a
+gain or fixed a bug in one, the other could drift out of sync.
+
+Now, there is ONLY ONE brain: the pure C++17 flight computer inside:
+    firmware/nihilo_fc/src/core/
+
+Whenever you run the flight simulator on your PC, Python automatically compiles
+that exact C++ code into a fast Windows library (in under 1 second) and flies it
+inside the 6-DOF rocket physics engine. When you are happy with the flights, you
+open firmware/nihilo_fc/nihilo_fc.ino in the Arduino IDE and upload that EXACT
+same C++ code to your ESP32-S3.
+
+--------------------------------------------------------------------------------
+2. HOW TO RUN IT YOURSELF (EASIEST WAY)
+--------------------------------------------------------------------------------
+Option A — Double-Click Launcher (Windows):
+  Double-click:  run_flight_sim.bat   (in the main project folder)
+  Pick from the menu:
+    [1] Baseline Flight Test + opens the 4-panel diagnostics chart automatically
+    [2] 9-Scenario Hardware & Fault Stress Suite
+    [3] 10-Seed Monte Carlo Sweep
+    [4] C++17 Firmware Unit Tests (runs firmware/nihilo_fc/build/test_core.exe)
+    [5] Servo Step-Response Bench Check
+    [6] Live ESP32-S3 USB-Serial Hardware-in-the-Loop (HIL)
+
+Option B — Run Directly from PowerShell / Terminal:
+  Baseline flight:        py sim/flight_sim/run_sim.py
+  Diagnostics chart:      py sim/flight_sim/plot_sil_diagnostics.py
+  Stress & fault suite:   py sim/flight_sim/run_sim.py --stress-suite
+  20-seed Monte Carlo:    py sim/flight_sim/run_sim.py --monte-carlo 20
+  Servo bench curve:      py sim/flight_sim/servo_bench_fit.py
+  Live ESP32-S3 HIL:      py sim/flight_sim/run_sim.py --hil COM5
+
+--------------------------------------------------------------------------------
+3. WHAT EACH PART DOES (PLAIN ENGLISH)
+--------------------------------------------------------------------------------
+
+A. THE FLIGHT COMPUTER FIRMWARE  (firmware/nihilo_fc/)
+------------------------------------------------------
+  nihilo_fc.ino
+    The main ESP32-S3 Arduino file. Splits work across BOTH CPU cores so nothing
+    can ever freeze the control loop mid-burn:
+      - Core 1 (200 Hz, highest priority): Reads sensors, runs navigation &
+        control, solves VESPER v6.2 linkage geometry, drives 333 Hz HV servos
+        and pyro channels. Zero SD writes, zero Wi-Fi, zero dynamic memory.
+      - Core 0 (background): Saves flight data to microSD (with automatic
+        LittleFS flash backup), streams 10 Hz live telemetry, and hosts a
+        bench-only Wi-Fi PID tuner.
+
+  src/core/types.hpp & math_3d.hpp
+    Core data packets (sensors in, actuator commands out), quaternion 3D math,
+    and 2nd-order Butterworth digital filters to reject solid-motor vibration.
+
+  src/core/params.hpp
+    The single place where all rocket dimensions, VESPER v6.2 linkage lengths,
+    PID/LQR gains, Kalman filter noise settings, and safety limits live.
+
+  src/core/kinematics_v62.hpp
+    Exact closed-form math for the VESPER TVC v6.2 rigidly bolted fixed servos
+    with M5 Heim-joint pushrods and the 2-jaw blunt ceramic throttle. Converts
+    desired gimbal pitch/yaw (+/-8 deg) and throttle (0-100%) into exact micro-
+    second PWM pulses, and tracks M5 Heim misalignment angle (staying well
+    inside the +/-24 deg mechanical rating).
+
+  src/core/estimator.hpp
+    The onboard "sense of where I am":
+      - 9-DOF Mahony AHRS (gyro + magnetometer + pad gravity) for attitude.
+      - 3-State Vertical Kalman Filter [altitude, vertical speed, accel bias]:
+        ignores barometer shock-wave dips around Mach 1, and uses Mahalanobis
+        outlier gating to throw away bogus LiDAR spikes caused by exhaust wash.
+      - 2D Horizontal Kalman Filters (East & North): compensates for 80 ms
+        RTK-GPS receiver lag and coasts smoothly if GPS drops out.
+      - Online bleed estimator: infers actual closed-jaw bleed thrust in flight.
+
+  src/core/controller.hpp
+    The onboard "pilot":
+      - Aero Glide Return: steers the 4 wing flaps to fly back from ~1 km
+        downrange to (0, 0) without knowing the wind.
+      - Hoverslam & Terminal Hover: uses torque-normalized PID (scales gimbal
+        authority as K185W thrust decays), clamping anti-windup, cos(tilt)
+        vertical thrust compensation, and RHP-zero-safe LQR hover gains.
+      - Bleed Shutoff Settle: clamps the blunt jaws 100% shut right above the
+        pad and rides the ~19% residual bleed thrust cleanly onto all 4 legs.
+
+  src/core/flight_computer.hpp
+    The 12-mode Flight State Machine & safety supervisor:
+      PAD_CAL -> PAD_ARMED -> ASCENT_PWR -> ASCENT_COAST -> APOGEE_FLIP ->
+      AERO_GLIDE -> HOVERSLAM -> TERM_HOVER -> BLEED_SHUTOFF -> LANDED_SAFE
+      (plus ABORT_SAFE and BENCH_TEST). Enforces physical arm switch, battery
+      voltage checks, and pyro pulse timeouts.
+
+  src/hal/sitl_protocol.hpp & native_sil_api.cpp
+    - native_sil_api.cpp: lets Python run the C++ brain at ~500x real-time.
+    - sitl_protocol.hpp: binary COBS + CRC16 USB-Serial bridge so a real
+      ESP32-S3 can fly the simulator live (Hardware-in-the-Loop).
+
+  src/services/blackbox_logger.hpp & wifi_bench_tuner.hpp
+    - Lock-free ring buffer logger (Core 1 -> Core 0) so SD card stalls never
+      interrupt the 200 Hz control loop.
+    - Bench-only Soft-AP Wi-Fi tuner (SSID: NIHILO1_BENCH_TUNER) to adjust
+      PID gains & servo trims from your phone/laptop on the bench. Hard-locked
+      to shut off the Wi-Fi radio the instant the ARM switch is turned on.
+
+  tests/test_core.cpp
+    Automated C++ unit tests checking VESPER v6.2 IK/FK accuracy, Kalman spike
+    rejection, disarmed safety interlocks, and COBS/CRC16 serial framing.
+
+B. THE 6-DOF FLIGHT TEST SIMULATOR  (sim/flight_sim/)
+-----------------------------------------------------
+  environment.py
+    RocketPy USSA76 atmosphere + strictly isolated hidden world (altitude wind
+    shear, continuous Ornstein-Uhlenbeck gusts, and randomized 18-20% closed-
+    paddle supersonic bleed). The flight computer NEVER sees wind or true bleed.
+
+  propulsion.py
+    Loads real ThrustCurve.org N2000W & K185W motor curves and supports batch
+    dispersion (cold/hot impulse +/-%, burn rate, igniter delay, thrust
+    misalignment, and roll swirl).
+
+  aerodynamics.py
+    High-angle-of-attack (0-90 deg) nonlinear low-aspect-ratio wing/flap curves
+    plus slender-body lift/drag, Mach drag rise, and fin-cant roll disturbances.
+
+  actuators.py
+    Realistic AGFRC A50BHL servo + linkage model: 2nd-order loaded dynamics,
+    333 Hz PWM phase lag, angular resolution quantization, mechanical linkage
+    backlash/deadband, and battery voltage sag.
+
+  sensors.py
+    Simulates real multi-rate hardware sensors (not idealized truth!):
+      - 200 Hz IMU with thrust-coupled vibration, biases, lever-arm accel,
+        and +/-16 g / +/-2000 dps saturation
+      - 50 Hz Barometer with QNH offset and transonic Mach 1 static-port dip
+      - 10 Hz RTK-GPS with 80 ms lag, >8 g ascent lockout, and dropout faults
+      - 100 Hz LiDAR with low-altitude exhaust-wash noise and outlier spikes
+      - 3-axis Magnetometer with servo-current disturbance
+
+  plant.py, fc_bridge.py, scenarios.py, run_sim.py, plot_sil_diagnostics.py
+    RK4 6-DOF physics engine, automatic C++ DLL compiler/loader, 9-scenario
+    fault-injection stress suite, Monte Carlo runner, and diagnostics plotter.
+
+--------------------------------------------------------------------------------
+4. HOW TO FLY A REAL ESP32-S3 IN HARDWARE-IN-THE-LOOP (HIL)
+--------------------------------------------------------------------------------
+  1. Open firmware/nihilo_fc/nihilo_fc.ino in Arduino IDE (board: ESP32-S3).
+  2. Change  #define NIHILO_ENABLE_HIL_SERIAL 0  to  1.
+     (Pyro pins are automatically hard-locked LOW in HIL mode for safety.)
+  3. Upload to your ESP32-S3 over USB.
+  4. Install pyserial if needed:  py -m pip install pyserial
+  5. Run:  py sim/flight_sim/run_sim.py --hil COMx   (use your COM port).
+  The PC streams simulated raw sensor packets to the ESP32-S3, and the real
+  ESP32-S3 computes the control commands and streams them back in real time!
+
+--------------------------------------------------------------------------------
+5. SAFETY REMINDER FOR PHYSICAL BENCH / FLIGHT HARDWARE
+--------------------------------------------------------------------------------
+  - Always bench-test with NO motors and NO igniters connected.
+  - Before any physical flight, bind your specific SPI/I2C/UART sensor drivers
+    (ICM-42688-P, BMP390, ZED-F9P, TFmini-Plus) inside read_hardware_sensors()
+    in firmware/nihilo_fc/nihilo_fc.ino and verify IMU mounting orientation
+    (q_imu2body in params.hpp) on the bench first.
+
+--------------------------------------------------------------------------------
+6. CREDITS & INSPIRATION (REFERENCE REPOSITORIES)
+--------------------------------------------------------------------------------
+This experimental flight test simulator and firmware architecture learned from
+and was inspired by the following open-source/academic projects:
+
+  1. AeroVECTOR — Guido di Pasquo
+     https://github.com/GuidodiPasquo/AeroVECTOR  (GPLv3)
+     Inspired: loaded 2nd-order servo characterization & bench step harness,
+     servo resolution/PWM-desync modeling, torque-normalized thrust-scaled PID
+     with clamping anti-windup, high-AoA low-aspect-ratio fin aerodynamics
+     informed by wind-tunnel data, and the Python-to-MCU Serial SITL concept.
+
+  2. TVC_Self_Landing_Rocket — Uros Kukovic (Master's Thesis, Univ. of Maribor, 2026)
+     https://github.com/UrosKukovic/TVC_Self_Landing_Rocket  (CC BY-NC 4.0)
+     Inspired: real-world sim-to-real failure modeling (gimbal linkage backlash,
+     thrust-coupled IMU vibration, exhaust-wash LiDAR noise, IMU mounting frame
+     alignment, roll-coupling risks), Kalman filtering for altitude/velocity,
+     explicit cos(pitch)*cos(yaw) vertical thrust-tilt compensation, and the
+     bench-only ESP32 Soft-AP Wi-Fi live PID tuner.
+================================================================================

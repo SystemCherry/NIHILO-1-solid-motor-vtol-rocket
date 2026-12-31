@@ -2,5 +2,8 @@ __pycache__/
 *.pyc
 *.blend1
 data/latest_flight.json
+external/
 .DS_Store
 Thumbs.db
+firmware/nihilo_fc/build/
+firmware/nihilo_fc/.pio/
