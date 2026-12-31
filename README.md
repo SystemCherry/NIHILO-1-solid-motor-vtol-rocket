@@ -192,6 +192,7 @@ The active experimental firmware lives in **[`firmware/nihilo_fc/`](firmware/nih
 
 Open any of these HTML files directly in a browser (no internet or CDN required):
 
+- `media/vesper_tvc_v6_2_joystick_sim.html` — `v6.2` fixed-servo M5 Heim-joint gimbal + simultaneous blunt throttle
 - `media/nihilo_1_flight_viewer_3d.html` — 3D replay of the latest `NIHILO-1` flight
 - `media/vesper_tvc_v6_1_joystick_sim.html` — `v6.1` swivel-turret gimbal + throttle
 - `media/vesper_tvc_v6_0_joystick_sim.html` — `v6.0` Cardan gimbal + throttle
